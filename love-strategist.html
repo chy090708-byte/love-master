@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>追爱军师 · Love Strategist Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+:root {
+  --bg:#fdf2f4; --card:#fff; --primary:#e8536c; --primary-light:#fce4e8;
+  --green:#4caf84; --green-bg:#e8f5e9; --yellow:#f0b34b; --yellow-bg:#fff8e1;
+  --red:#e06060; --red-bg:#fdeaea; --text:#3d2c33; --text-light:#8c7380;
+  --border:#f0dce2; --radius:16px; --shadow:0 2px 16px rgba(232,83,108,0.08);
+  --shadow-lg:0 8px 32px rgba(232,83,108,0.12);
+  --font:'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--font);background:linear-gradient(135deg,#fdf2f4 0%,#fff5f6 50%,#fef0f3 100%);color:var(--text);min-height:100vh;}
+.app-header{background:linear-gradient(135deg,#e8536c,#d43f58);color:#fff;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 20px rgba(232,83,108,0.25);position:sticky;top:0;z-index:100;}
+.app-header .logo{font-size:22px;font-weight:700;letter-spacing:1px;}
+.app-header .logo span{font-size:14px;opacity:.85;margin-left:8px;font-weight:400;}
+.header-actions{display:flex;gap:8px;align-items:center;}
+.tab-nav{display:flex;gap:2px;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:62px;z-index:99;flex-wrap:wrap;}
+.tab-btn{padding:8px 14px;border:none;background:transparent;border-radius:20px;cursor:pointer;font-size:13px;color:var(--text-light);white-space:nowrap;transition:all .2s;font-family:var(--font);}
+.tab-btn:hover{background:var(--primary-light);color:var(--primary);}
+.tab-btn.active{background:var(--primary);color:#fff;font-weight:600;}
+.main{max-width:1000px;margin:0 auto;padding:20px 16px 80px;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.card{background:var(--card);border-radius:var(--radius);padding:24px;margin-bottom:20px;box-shadow:var(--shadow);border:1px solid var(--border);}
+.card h3{font-size:17px;margin-bottom:12px;color:var(--text);}
+.card .subtitle{color:var(--text-light);font-size:13px;margin-bottom:16px;}
+.btn{padding:10px 22px;border:none;border-radius:24px;cursor:pointer;font-size:14px;font-weight:600;transition:all .2s;font-family:var(--font);}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:#d43f58;box-shadow:0 4px 12px rgba(232,83,108,.3);}
+.btn-outline{background:#fff;color:var(--primary);border:2px solid var(--primary);}
+.btn-outline:hover{background:var(--primary-light);}
+.btn-sm{padding:6px 14px;font-size:12px;}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-danger:hover{opacity:.85;}
+.btn-green{background:var(--green);color:#fff;}
+.btn-green:hover{opacity:.85;}
+.btn-block{display:block;width:100%;}
+.crush-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;}
+.crush-card{background:var(--card);border-radius:var(--radius);padding:20px;border:1px solid var(--border);box-shadow:var(--shadow);cursor:pointer;transition:all .2s;position:relative;}
+.crush-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px);}
+.crush-card .stage-badge{display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:600;}
+.stage-1{background:#e8f5e9;color:#2e7d32}.stage-2{background:#e3f2fd;color:#1565c0}
+.stage-3{background:#fce4ec;color:#c62828}.stage-4{background:#f3e5f5;color:#6a1b9a}
+.stage-5{background:#fff3e0;color:#e65100}
+.crush-card .name{font-size:20px;font-weight:700;margin:8px 0 4px;}
+.crush-card .meta{font-size:13px;color:var(--text-light);}
+.crush-card .signal-dots{display:flex;gap:4px;margin-top:10px;}
+.signal-dot{width:10px;height:10px;border-radius:50%;}
+.signal-dot.g{background:var(--green)}.signal-dot.y{background:var(--yellow)}.signal-dot.r{background:var(--red)}
+.crush-card .delete-btn{position:absolute;top:12px;right:12px;background:none;border:none;color:#ccc;cursor:pointer;font-size:18px;line-height:1;}
+.crush-card .delete-btn:hover{color:var(--red);}
+
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-light);}
+.empty-state .icon{font-size:64px;margin-bottom:16px;}
+.empty-state p{margin-bottom:20px;font-size:15px;}
+
+.form-group{margin-bottom:14px;}
+.form-group label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:var(--text);}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 14px;border:2px solid var(--border);border-radius:10px;font-size:14px;font-family:var(--font);background:#fefefe;transition:border .2s;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--primary);}
+.form-group textarea{resize:vertical;min-height:80px;}
+.form-row{display:flex;gap:12px;}
+.form-row .form-group{flex:1;}
+
+.signal-bar{display:flex;gap:8px;align-items:end;flex-wrap:wrap;}
+.signal-type-btn{width:38px;height:38px;border-radius:50%;border:3px solid transparent;cursor:pointer;font-size:18px;line-height:1;transition:all .2s;}
+.signal-type-btn.g{background:var(--green-bg);color:var(--green);}
+.signal-type-btn.y{background:var(--yellow-bg);color:var(--yellow);}
+.signal-type-btn.r{background:var(--red-bg);color:var(--red);}
+.signal-type-btn.selected{border-color:currentColor;transform:scale(1.15);}
+
+.stage-timeline{display:flex;gap:10px;margin:20px 0;flex-wrap:wrap;}
+.stage-step{flex:1;min-width:90px;text-align:center;padding:14px 8px;border-radius:var(--radius);border:2px solid var(--border);background:#fafafa;position:relative;transition:all .3s;}
+.stage-step.active{border-color:var(--primary);background:var(--primary-light);box-shadow:0 0 0 4px rgba(232,83,108,.1);}
+.stage-step.done{border-color:var(--green);background:var(--green-bg);}
+.stage-step .step-num{width:32px;height:32px;border-radius:50%;background:var(--border);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;}
+.stage-step.active .step-num{background:var(--primary);}
+.stage-step.done .step-num{background:var(--green);}
+.stage-step .step-label{font-size:12px;margin-top:6px;font-weight:600;}
+.stage-step .step-days{font-size:11px;color:var(--text-light);margin-top:2px;}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:#fff;border-radius:var(--radius);padding:28px;width:90%;max-width:500px;box-shadow:var(--shadow-lg);max-height:85vh;overflow-y:auto;}
+.modal h2{margin-bottom:16px;font-size:20px;}
+
+.chart-wrap{position:relative;margin:0 auto;}
+.chart-wrap canvas{max-height:280px;}
+
+.message-card{background:linear-gradient(135deg,#fff5f6,#fdf2f4);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;margin-top:12px;}
+.message-card .layer{margin:8px 0;padding:8px 12px;border-left:3px solid var(--primary);background:rgba(255,255,255,.7);border-radius:0 8px 8px 0;}
+.message-card .layer-label{font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:1px;}
+
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px;}
+.stat-card{background:var(--card);border-radius:var(--radius);padding:16px;text-align:center;border:1px solid var(--border);}
+.stat-card .stat-value{font-size:28px;font-weight:700;color:var(--primary);}
+.stat-card .stat-label{font-size:12px;color:var(--text-light);margin-top:2px;}
+
+.result-box{background:linear-gradient(135deg,#fefefe,#fdf2f4);border:1px solid var(--border);border-radius:12px;padding:20px;margin-top:16px;line-height:1.8;}
+.result-box h4{color:var(--primary);margin-bottom:8px;}
+.verdict{font-size:18px;font-weight:700;padding:16px;border-radius:12px;text-align:center;margin:12px 0;}
+.verdict.go{background:var(--green-bg);color:#2e7d32;}
+.verdict.stop{background:var(--red-bg);color:#c62828;}
+.verdict.think{background:var(--yellow-bg);color:#e65100;}
+
+.tag{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;margin:2px;background:var(--primary-light);color:var(--primary);}
+.tag.green{background:var(--green-bg);color:#2e7d32;}
+.tag.red{background:var(--red-bg);color:#c62828;}
+.tag.yellow{background:var(--yellow-bg);color:#e65100;}
+
+.mbti-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px;}
+.mbti-card{text-align:center;padding:10px;border-radius:10px;border:2px solid var(--border);cursor:pointer;transition:all .2s;font-size:14px;}
+.mbti-card:hover,.mbti-card.selected{border-color:var(--primary);background:var(--primary-light);}
+.mbti-card .emoji{font-size:28px;}
+
+.crisis-card{border-left:4px solid var(--primary);padding:12px 16px;margin:8px 0;background:#fefefe;border-radius:0 8px 8px 0;cursor:pointer;transition:all .2s;}
+.crisis-card:hover{background:var(--primary-light);}
+
+.heat-bar{height:8px;border-radius:4px;background:var(--border);margin:4px 0;overflow:hidden;}
+.heat-fill{height:100%;border-radius:4px;transition:width .5s;}
+
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:32px 20px;text-align:center;cursor:pointer;transition:all .2s;background:#fefefe;position:relative;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--primary);background:var(--primary-light);}
+.upload-zone .upload-icon{font-size:36px;margin-bottom:8px;}
+.upload-zone .upload-hint{font-size:13px;color:var(--text-light);}
+.upload-zone input[type=file]{display:none;}
+.upload-preview{max-width:100%;max-height:300px;border-radius:8px;margin-top:12px;border:1px solid var(--border);}
+.ocr-progress{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--text-light);}
+.ocr-progress .spinner{width:18px;height:18px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:600px){.crush-grid{grid-template-columns:1fr;}.form-row{flex-direction:column;}.tab-btn{padding:6px 10px;font-size:11px;}.mbti-grid{grid-template-columns:repeat(4,1fr);}}
+
+/* ---- Settings Modal ---- */
+.settings-section{margin-bottom:16px;}
+.settings-section summary{font-size:13px;font-weight:600;color:var(--primary);cursor:pointer;padding:4px 0;}
+.settings-section summary:hover{opacity:0.8;}
+.settings-section .hint{font-size:11px;color:var(--text-light);margin-top:2px;}
+
+/* ---- AI Analysis Card ---- */
+.ai-card{background:linear-gradient(135deg,#faf5ff,#fdf2f4);border:1px solid #e8d5f0;border-radius:var(--radius);padding:24px;margin-bottom:20px;}
+.ai-card h3{font-size:17px;margin-bottom:8px;color:#7c3a8f;}
+.ai-card .subtitle{color:var(--text-light);font-size:13px;margin-bottom:16px;}
+.ai-result-tabs{display:flex;gap:4px;margin:16px 0 0;flex-wrap:wrap;}
+.ai-tab-btn{padding:6px 14px;border:2px solid var(--border);background:var(--card);border-radius:20px;cursor:pointer;font-size:12px;font-weight:600;color:var(--text-light);font-family:var(--font);transition:all .2s;}
+.ai-tab-btn:hover{border-color:var(--primary);color:var(--primary);}
+.ai-tab-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.ai-tab-panel{display:none;padding:16px;margin-top:8px;background:var(--card);border-radius:12px;border:1px solid var(--border);line-height:1.8;font-size:14px;white-space:pre-wrap;}
+.ai-tab-panel.active{display:block;animation:fadeIn .3s ease;}
+.ai-history-item{border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin:8px 0;cursor:pointer;transition:all .2s;background:var(--card);}
+.ai-history-item:hover{background:var(--primary-light);}
+.ai-history-item .meta{font-size:12px;color:var(--text-light);}
+.ai-history-detail{display:none;padding:12px 16px;margin:-4px 0 8px;background:#fefefe;border:1px solid var(--border);border-top:none;border-radius:0 0 10px 10px;line-height:1.8;font-size:14px;}
+.ai-history-detail.open{display:block;}
+.ai-loading{display:flex;align-items:center;gap:12px;padding:16px;color:var(--primary);font-size:14px;font-weight:600;}
+.ai-loading .spinner{width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;}
+.ai-error{background:var(--red-bg);color:#c62828;padding:12px 16px;border-radius:10px;font-size:14px;margin-top:12px;}
+
+/* ---- Autopilot / 一键代聊 ---- */
+.ap-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.ap-chat{max-height:500px;overflow-y:auto;padding:8px;background:linear-gradient(180deg,#fdf2f4,#fff);border-radius:12px;display:flex;flex-direction:column;gap:8px;}
+.ap-chat-bubble{max-width:85%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.6;word-break:break-word;animation:fadeIn .3s ease;}
+.ap-chat-bubble.ta{align-self:flex-start;background:#fff;border:1px solid var(--border);border-bottom-left-radius:4px;color:var(--text);}
+.ap-chat-bubble.me{align-self:flex-end;background:var(--primary);color:#fff;border-bottom-right-radius:4px;}
+.ap-chat-bubble .bubble-meta{font-size:10px;opacity:.7;margin-bottom:2px;}
+.ap-chat-empty{text-align:center;padding:40px 20px;color:var(--text-light);}
+.ap-reply-card{background:linear-gradient(135deg,#fefefe,#fdf2f4);border:2px solid var(--primary);border-radius:12px;padding:16px;margin-top:8px;animation:fadeIn .3s ease;}
+.ap-reply-card .reply-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.ap-reply-card .reply-text{font-size:15px;line-height:1.9;white-space:pre-wrap;}
+.ap-reply-card .reply-note{font-size:12px;color:var(--text-light);margin-top:8px;padding-top:8px;border-top:1px solid var(--border);}
+@media(max-width:600px){.ap-layout{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="logo">💝 追爱军师 <span>Love Strategist</span></div>
+  <div class="header-actions">
+    <select id="globalMode" onchange="app.setMode(this.value)" style="padding:6px 12px;border-radius:16px;border:none;font-size:13px;font-family:var(--font);cursor:pointer;">
+      <option value="hybrid">✨ 混合模式</option>
+      <option value="sweet">💖 纯情模式</option>
+      <option value="strategic">🎯 策略模式</option>
+    </select>
+    <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;" onclick="app.showCreateModal()">+ 新建档案</button>
+    <button class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;" onclick="app.showSettingsModal()" title="API 设置">⚙️</button>
+  </div>
+</div>
+
+<div class="tab-nav" id="tabNav">
+  <button class="tab-btn active" data-tab="dash">🏠 仪表盘</button>
+  <button class="tab-btn" data-tab="signal">🔍 信号解读</button>
+  <button class="tab-btn" data-tab="analysis">📊 互动分析</button>
+  <button class="tab-btn" data-tab="journey">🌱 阶段旅程</button>
+  <button class="tab-btn" data-tab="workshop">💌 情话工坊</button>
+  <button class="tab-btn" data-tab="strategy">🗺️ 策略规划</button>
+  <button class="tab-btn" data-tab="crisis">🆘 危机处理</button>
+  <button class="tab-btn" data-tab="mbti">🧬 MBTI分析</button>
+  <button class="tab-btn" data-tab="quit">🍃 放弃判断</button>
+  <button class="tab-btn" data-tab="autopilot">💬 一键代聊</button>
+</div>
+
+<div class="main">
+  <div class="tab-panel active" id="panel-dash"><div id="dashContent"></div></div>
+  <div class="tab-panel" id="panel-signal"><div id="signalContent"></div></div>
+  <div class="tab-panel" id="panel-analysis"><div id="analysisContent"></div></div>
+  <div class="tab-panel" id="panel-journey"><div id="journeyContent"></div></div>
+  <div class="tab-panel" id="panel-workshop"><div id="workshopContent"></div></div>
+  <div class="tab-panel" id="panel-strategy"><div id="strategyContent"></div></div>
+  <div class="tab-panel" id="panel-crisis"><div id="crisisContent"></div></div>
+  <div class="tab-panel" id="panel-mbti"><div id="mbtiContent"></div></div>
+  <div class="tab-panel" id="panel-quit"><div id="quitContent"></div></div>
+  <div class="tab-panel" id="panel-autopilot"><div id="autopilotContent"></div></div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="crushModal">
+  <div class="modal">
+    <h2 id="modalTitle">💝 新建心上人档案</h2>
+    <div class="form-group"><label>昵称 *</label><input type="text" id="cfName" placeholder="给TA起个专属昵称"></div>
+    <div class="form-row">
+      <div class="form-group"><label>MBTI（选填）</label><select id="cfMbti"><option value="">未知</option><option>INTJ</option><option>INTP</option><option>ENTJ</option><option>ENTP</option><option>INFJ</option><option>INFP</option><option>ENFJ</option><option>ENFP</option><option>ISTJ</option><option>ISFJ</option><option>ESTJ</option><option>ESFJ</option><option>ISTP</option><option>ISFP</option><option>ESTP</option><option>ESFP</option></select></div>
+      <div class="form-group"><label>性格类型</label><select id="cfPersonality"><option value="">自动判断</option><option value="emotional">感性型</option><option value="rational">理性型</option><option value="tsundere">傲娇型</option><option value="gentle">温柔型</option></select></div>
+    </div>
+    <div class="form-group"><label>认识方式</label><select id="cfMeetMethod"><option value="">请选择</option><option value="friend_intro">朋友介绍</option><option value="social_app">社交软件</option><option value="classmate">同学/同事</option><option value="encounter">偶遇/搭讪</option><option value="blind_date">相亲</option><option value="hobby">兴趣圈子</option><option value="other">其他</option></select></div>
+    <div class="form-group"><label>备注</label><textarea id="cfNote" placeholder="你们怎么认识的、TA的特点..."></textarea></div>
+    <input type="hidden" id="cfEditId">
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px;">
+      <button class="btn btn-outline" onclick="app.closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="app.saveCrush()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h2>⚙️ API 设置</h2>
+    <div class="form-group">
+      <label>API 端点 URL</label>
+      <input type="text" id="sApiUrl" placeholder="https://api.deepseek.com/anthropic/v1/chat/completions">
+      <div class="hint">支持 OpenAI 兼容格式，若路径不完整会自动补全 /v1/chat/completions</div>
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <input type="password" id="sApiKey" placeholder="sk-your-api-key-here">
+    </div>
+    <div class="form-group">
+      <label>模型名称</label>
+      <input type="text" id="sModel" placeholder="deepseek-v4-pro">
+    </div>
+    <details class="settings-section">
+      <summary>高级：自定义 System Prompt</summary>
+      <div class="form-group" style="margin-top:8px;">
+        <textarea id="sSysPrompt" rows="6" style="font-size:12px;min-height:120px;"></textarea>
+        <div class="hint">清空则使用默认追爱军师 prompt</div>
+      </div>
+    </details>
+    <div style="display:flex;gap:10px;justify-content:space-between;margin-top:8px;">
+      <button class="btn btn-outline btn-sm" onclick="app.testApiConnection()">🔗 测试连接</button>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-outline" onclick="app.closeSettingsModal()">取消</button>
+        <button class="btn btn-primary" onclick="app.saveApiConfig()">保存</button>
+      </div>
+    </div>
+    <div id="apiTestResult" style="margin-top:12px;"></div>
+  </div>
+</div>
+
+<script>
+// ==================== DATA STORE ====================
+const STORE_KEY='love_strategist_v2';
+function ld(){try{return JSON.parse(localStorage.getItem(STORE_KEY))||{crushes:[],mode:'hybrid'}}catch(e){return{crushes:[],mode:'hybrid'}}}
+function sv(s){localStorage.setItem(STORE_KEY,JSON.stringify(s));}
+function nc(n){return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,mbti:'',personality:'',note:'',meetMethod:'',stage:1,mode:'hybrid',signals:[],interactions:[],events:[],conversations:[],createdAt:new Date().toISOString()}}
+const SN=['','破冰期 🌱','升温期 🌿','暧昧期 🌸','表白前 💐','第五阶段'];
+const SE=['','🌱','🌿','🌸','💐','🎊/🌧️'];
+
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+// ==================== API CONFIG ====================
+const API_CFG_KEY='love_strategist_api_config';
+const DEFAULT_SYS_PROMPT='你是「追爱军师」，一位专业的情感分析与恋爱策略顾问。\n你的任务是根据用户提供的聊天记录，分析当前恋爱关系的状态并给出建议。\n\n你需要从三个维度给出分析：\n1. 进度评估：当前关系处于什么阶段？对方的态度如何？是否具备向前推进的条件？\n2. 行动建议：接下来应该做什么、说什么？给出 3-5 条具体可执行的建议。\n3. 总结报告：对方性格特征、关系温度（0-100）、关键信号提炼、风险提示。\n\n要求：\n- 基于聊天记录中的实际对话进行分析，不要凭空猜测\n- 语气温柔但专业，像一位值得信赖的朋友\n- 如果聊天记录不足（太少或太模糊），诚实告知并建议补充更多内容\n- 用中文回复\n- 严格按JSON格式输出，不要输出任何JSON之外的内容：\n  {"progress":"进度评估内容","advice":"行动建议内容","report":"总结报告内容"}';
+
+function loadApiConfig(){try{return JSON.parse(localStorage.getItem(API_CFG_KEY))||{apiUrl:'',apiKey:'',model:'',systemPrompt:''}}catch(e){return{apiUrl:'',apiKey:'',model:'',systemPrompt:''}}}
+function saveApiConfig(cfg){localStorage.setItem(API_CFG_KEY,JSON.stringify(cfg));}
+
+function resolveApiUrl(raw){
+  if(!raw)return'';
+  let u=raw.trim();
+  if(u.endsWith('/v1/chat/completions'))return u;
+  if(u.endsWith('/v1/'))return u.slice(0,-1)+'/chat/completions';
+  if(u.endsWith('/v1'))return u+'/chat/completions';
+  if(u.endsWith('/'))u=u.slice(0,-1);
+  return u+'/v1/chat/completions';
+}
+
+// ==================== MBTI DATA ====================
+const MBTI_DATA={
+  INTJ:{emoji:'🧠',nick:'建筑师',love:'需要智识上的共鸣。不喜欢肤浅的调情，会被有独立思想的人吸引。',strategy:'用深度的对话打动TA。展示你的长远规划和执行力。不要在TA面前表演——TA一眼就能看穿。节奏：慢热，需要时间观察你。最佳追求方式：成为TA欣赏的那种人，而不是追TA的人。',gift:'有思想深度的书、实用的高品质物品、精心策划的一次出行'},
+  INTP:{emoji:'💡',nick:'逻辑学家',love:'对感情后知后觉。会被能理解TA古怪想法的人吸引。',strategy:'和TA一起探索感兴趣的话题。不要逼TA做决定。给TA足够的空间和时间。节奏：极慢，可能需要数月甚至更久才发现你的心意。最佳追求方式：成为TA的思维伙伴，然后慢慢让TA意识到你的特别。',gift:'有趣的解谜游戏、新奇的科技产品、一本TA提到过的冷门书'},
+  ENTJ:{emoji:'👑',nick:'指挥官',love:'慕强，会被优秀、自信的人吸引。不喜欢黏人的追求者。',strategy:'展示你的能力和野心。在TA面前要有主见，不要一味迎合。节奏：中等，TA知道自己要什么。最佳追求方式：让TA觉得和你在一起是强强联合。',gift:'高品质的商务配件、能提升效率的工具、一场有格调的晚餐'},
+  ENTP:{emoji:'🔥',nick:'辩论家',love:'喜欢有趣的灵魂。会被能和自己斗嘴的人吸引。',strategy:'和TA斗智斗勇。保持新鲜感，经常给TA惊喜。不要无聊，不要一成不变。节奏：忽快忽慢，全看TA的心情。最佳追求方式：成为TA遇到的最有意思的人。',gift:'新奇的体验类礼物、脱口秀门票、一本引发争论的书'},
+  INFJ:{emoji:'🌙',nick:'提倡者',love:'追求灵魂层面的连接。对虚伪极度敏感，会被真诚的人打动。',strategy:'展示你的真实和深度。不要套路，要真心。和TA聊人生的意义。节奏：慢，但一旦认定你就会很坚定。最佳追求方式：让TA发现你是那个"懂TA"的人。',gift:'手写的信、有意义的旧物、一起做公益/志愿者'},
+  INFP:{emoji:'🦋',nick:'调停者',love:'浪漫主义。会被温柔、有理想的人吸引。需要一个能让TA感到安全的人。',strategy:'用温柔和耐心包裹TA。分享你的梦想和价值观。不要催促TA做决定。节奏：慢，需要建立安全感。最佳追求方式：成为TA的精神港湾。',gift:'诗集、手作的小礼物、一张你们共同喜欢的乐队的唱片'},
+  ENFJ:{emoji:'☀️',nick:'主人公',love:'会被真诚、有担当的人吸引。在意他人的感受，也会观察你如何对待身边的人。',strategy:'关心TA的梦想并真心支持。对TA身边的人也要好。展示你的责任感和行动力。节奏：中等偏快，TA能很快感受到你的心意。最佳追求方式：让TA看到你是一个值得信赖的人。',gift:'能帮到TA的实用礼物、有意义的团队活动、一次精心策划的约会'},
+  ENFP:{emoji:'🌈',nick:'竞选者',love:'会被有趣、自由的人吸引。讨厌被束缚，喜欢被理解。',strategy:'陪TA一起疯，一起探索世界。不要限制TA的自由。给TA足够的情绪价值。节奏：可以很快热，但要持续保持新鲜感。最佳追求方式：成为TA的冒险伙伴。',gift:'旅行、音乐节门票、奇奇怪怪但可爱的小东西'},
+  ISTJ:{emoji:'🗿',nick:'物流师',love:'务实、负责。会被踏实可靠的人吸引。不喜欢花言巧语。',strategy:'用行动而非语言证明自己。守时、守约、说到做到。不要搞太多花里胡哨。节奏：慢而稳。最佳追求方式：成为TA生活中最可靠的人。',gift:'实用的日用品（但要高品质）、一本TA感兴趣的专业书'},
+  ISFJ:{emoji:'🛡️',nick:'守卫者',love:'温柔、念旧。会被细心、体贴的人吸引。',strategy:'在小事上用心。记住TA的喜好和习惯。给TA安全感。节奏：慢，TA需要确认你是认真的。最佳追求方式：用持久的温暖包围TA。',gift:'TA曾经提到过的东西（证明你记得）、温暖的小物件、亲手做的东西'},
+  ESTJ:{emoji:'⚡',nick:'总经理',love:'欣赏能力、效率和责任感。不喜欢拖泥带水。',strategy:'展示你的可靠和效率。有明确的计划和目标。不要犹豫不决。节奏：中等，TA喜欢干脆利落。最佳追求方式：让TA觉得你是一个靠谱的人生合伙人。',gift:'实用的商务用品、能提升生活品质的好物、一顿效率极高的约会（TA反而欣赏）'},
+  ESFJ:{emoji:'💝',nick:'执政官',love:'传统浪漫。会被照顾周到、有礼貌的人吸引。在意他人的看法。',strategy:'对TA体贴入微。和TA的朋友搞好关系。展示你对家庭的重视。节奏：中等偏快，TA享受被追求的感觉。最佳追求方式：让TA在朋友面前有面子。',gift:'当众送的花、精致的饰品、一次被朋友们见证的浪漫晚餐'},
+  ISTP:{emoji:'🔧',nick:'鉴赏家',love:'随性、不喜欢被束缚。会被不黏人、有自己生活的人吸引。',strategy:'和TA分享共同的爱好（运动、手工、技能类）。不要追问TA的感受。用行动相伴而非言语。节奏：不规律，TA可能突然冷淡突然热情。最佳追求方式：成为TA的并肩作战的伙伴。',gift:'工具/装备类礼物、一起做一件有挑战的事、实用的黑科技产品'},
+  ISFP:{emoji:'🎨',nick:'探险家',love:'感官动物，爱美。会被有艺术气质、温柔的人吸引。',strategy:'带TA体验美好的事物。在审美上和TA同频。不要给TA压力或计划。节奏：慢，跟着感觉走。最佳追求方式：和TA一起创造美的回忆。',gift:'漂亮的花束、艺术展览票、手工制作的独一无二的礼物'},
+  ESTP:{emoji:'🎯',nick:'企业家',love:'喜欢刺激和新鲜感。会被自信、有趣、敢玩的人吸引。',strategy:'带TA去冒险和体验新事物。保持有趣和挑战性。不要试图控制TA。节奏：快热但维持需要功夫。最佳追求方式：成为TA觉得"最好玩"的人。',gift:'极限运动体验、当下最潮的东西、竞猜/游戏类互动'},
+  ESFP:{emoji:'🎪',nick:'表演者',love:'享乐主义者。会被能给TA带来快乐和关注的人吸引。',strategy:'赞美TA、关注TA、陪TA玩。制造惊喜和仪式感。不要吃醋或限制TA的社交。节奏：快，TA活在当下。最佳追求方式：让TA觉得和你在一起每天都像过节。',gift:'惊喜派对、闪闪发光的东西、被众人见证的浪漫时刻'}
+};
+
+const MBTI_COMPAT={
+  INTJ:{good:['ENTP','ENFP','INTP','INFJ'],mid:['ENTJ','INTJ','ISTJ','ESTJ'],hard:['ESFP','ESFJ','ISFJ','ESTP']},
+  INTP:{good:['ENTJ','ENFJ','INFJ','INTJ'],mid:['INTP','ENTP','ISTP','ESTJ'],hard:['ESFJ','ESFP','ISFJ','ESTP']},
+  ENTJ:{good:['INTP','INFP','ENTP','INTJ'],mid:['ENTJ','ENFJ','ESTJ','ISTJ'],hard:['ISFP','ISFJ','ESFP','ESFJ']},
+  ENTP:{good:['INFJ','INTJ','INFP','ENFP'],mid:['ENTP','ENTJ','ENFJ','ESTP'],hard:['ISFJ','ISTJ','ESFJ','ESTJ']},
+  INFJ:{good:['ENTP','ENFP','INTJ','INFP'],mid:['INFJ','ENFJ','ISFJ','ISTP'],hard:['ESTP','ESFP','ISTJ','ESTJ']},
+  INFP:{good:['ENFJ','ENTJ','INFJ','ENFP'],mid:['INFP','ISFP','INTJ','ENTP'],hard:['ESTJ','ESFJ','ISTJ','ESTP']},
+  ENFJ:{good:['INFP','ISFP','ENFP','INFJ'],mid:['ENFJ','ENTJ','ESFJ','ENTP'],hard:['ISTP','ESTP','ISTJ','ESTJ']},
+  ENFP:{good:['INFJ','INTJ','INFP','ENFJ'],mid:['ENFP','ENTP','ESFP','ISFP'],hard:['ISTJ','ISFJ','ESTJ','ESFJ']},
+  ISTJ:{good:['ESFP','ESTP','ISFJ','ESTJ'],mid:['ISTJ','INTJ','ENTJ','ISFP'],hard:['ENFP','ENTP','INFP','ENFJ']},
+  ISFJ:{good:['ESFP','ESTP','ISTJ','ESFJ'],mid:['ISFJ','INFJ','ENFJ','ISFP'],hard:['ENTP','ENFP','INTJ','ENTJ']},
+  ESTJ:{good:['ISTP','ISFP','ISTJ','ENTJ'],mid:['ESTJ','ESFJ','ENFJ','INTJ'],hard:['INFP','ENFP','INFJ','INTP']},
+  ESFJ:{good:['ISFP','ISTP','ISFJ','ENFJ'],mid:['ESFJ','ESTJ','ENTJ','ESFP'],hard:['INTP','ENTP','INTJ','INFJ']},
+  ISTP:{good:['ESTJ','ESFJ','ESTP','ENTJ'],mid:['ISTP','ISFP','INTJ','INFJ'],hard:['ENFJ','ENFP','ESFJ','ENTP']},
+  ISFP:{good:['ESFJ','ESTJ','ESFP','ENFJ'],mid:['ISFP','ISTP','INFP','INFJ'],hard:['ENTJ','ENTP','ESTJ','INTJ']},
+  ESTP:{good:['ISTJ','ISFJ','ISTP','ENTJ'],mid:['ESTP','ESFP','ENTP','ENFJ'],hard:['INFJ','INFP','INTJ','ISFP']},
+  ESFP:{good:['ISTJ','ISFJ','ISFP','ESTJ'],mid:['ESFP','ESTP','ENFP','ESFJ'],hard:['INTJ','INFJ','INTP','ENTJ']}
+};
+
+// ==================== APP ====================
+const app={
+  store:ld(),
+  charts:{},
+  _scid:null,
+
+  // ---- AI API ----
+  async callAI(stageNum,stageName,chatContent){
+    const cfg=loadApiConfig();
+    if(!cfg.apiUrl||!cfg.apiKey){throw new Error('请先在设置中配置 API 信息');}
+    const url=resolveApiUrl(cfg.apiUrl);
+    const sysPrompt=cfg.systemPrompt||DEFAULT_SYS_PROMPT;
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),60000);
+    try{
+      const res=await fetch(url,{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.apiKey},
+        body:JSON.stringify({
+          model:cfg.model||'deepseek-v4-pro',
+          messages:[
+            {role:'system',content:sysPrompt},
+            {role:'user',content:'当前阶段：第'+stageNum+'阶段（'+stageName+'）\n聊天记录：\n'+chatContent}
+          ],
+          temperature:0.7,
+          max_tokens:2000
+        }),
+        signal:controller.signal
+      });
+      clearTimeout(timer);
+      if(res.status===401||res.status===403)throw new Error('API Key 无效，请检查设置');
+      if(!res.ok)throw new Error('AI 服务返回错误（状态码：'+res.status+'）');
+      const data=await res.json();
+      const text=data.choices?.[0]?.message?.content||'';
+      return this.parseAIResponse(text);
+    }catch(e){
+      clearTimeout(timer);
+      if(e.name==='AbortError'||e.name==='TypeError')throw new Error('连接失败，请检查网络或 API 地址是否正确');
+      throw e;
+    }
+  },
+
+  parseAIResponse(text){
+    try{
+      const m=text.match(/\{[\s\S]*\}/);
+      if(m){
+        const parsed=JSON.parse(m[0]);
+        return{
+          progress:parsed.progress||'',
+          advice:parsed.advice||'',
+          report:parsed.report||''
+        };
+      }
+    }catch(e){}
+    return{progress:'解析失败，请查看完整报告',advice:'解析失败，请查看完整报告',report:text};
+  },
+
+  init(){
+    document.getElementById('globalMode').value=this.store.mode;
+    this.bindTabs(); this.bindModal(); this.renderAll();
+  },
+
+  setMode(m){this.store.mode=m;sv(this.store);},
+  findCrush(id){return this.store.crushes.find(c=>c.id===id);},
+  signalCounts(c){let g=0,y=0,r=0;c.signals.forEach(s=>{if(s.color==='g')g++;if(s.color==='y')y++;if(s.color==='r')r++;});return{g,y,r,total:g+y+r};},
+  destroyCharts(prefix){Object.keys(this.charts).forEach(k=>{if(k.startsWith(prefix)){this.charts[k].destroy();delete this.charts[k];}});},
+  ensureCrush(){return this.store.crushes.length>0;},
+
+  // ---- tabs ----
+  bindTabs(){
+    document.querySelectorAll('.tab-btn').forEach(b=>{
+      b.addEventListener('click',()=>{
+        document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+        document.getElementById('panel-'+b.dataset.tab).classList.add('active');
+        this.renderTab(b.dataset.tab);
+      });
+    });
+  },
+  renderTab(t){
+    const map={dash:'renderDash',signal:'renderSignal',analysis:'renderAnalysis',journey:'renderJourney',workshop:'renderWorkshop',strategy:'renderStrategy',crisis:'renderCrisis',mbti:'renderMbti',quit:'renderQuit',autopilot:'renderAutopilot'};
+    if(this[map[t]])this[map[t]]();
+  },
+  renderAll(){
+    ['renderDash','renderSignal','renderAnalysis','renderJourney','renderWorkshop','renderStrategy','renderCrisis','renderMbti','renderQuit','renderAutopilot'].forEach(f=>this[f]());
+  },
+
+  // ---- modal ----
+  bindModal(){
+    document.getElementById('crushModal').addEventListener('click',e=>{if(e.target===e.currentTarget)this.closeModal();});
+    document.getElementById('settingsModal').addEventListener('click',e=>{if(e.target===e.currentTarget)this.closeSettingsModal();});
+  },
+  showCreateModal(){
+    document.getElementById('modalTitle').textContent='💝 新建心上人档案';
+    document.getElementById('cfEditId').value='';
+    document.getElementById('cfName').value='';document.getElementById('cfMbti').value='';
+    document.getElementById('cfPersonality').value='';
+    const mm=document.getElementById('cfMeetMethod');if(mm)mm.value='';
+    document.getElementById('cfNote').value='';
+    document.getElementById('crushModal').classList.add('show');
+  },
+  showEditModal(c){
+    document.getElementById('modalTitle').textContent='✏️ 编辑 '+c.name;
+    document.getElementById('cfEditId').value=c.id;
+    document.getElementById('cfName').value=c.name;document.getElementById('cfMbti').value=c.mbti||'';
+    document.getElementById('cfPersonality').value=c.personality||'';
+    const mm=document.getElementById('cfMeetMethod');if(mm)mm.value=c.meetMethod||'';
+    document.getElementById('cfNote').value=c.note||'';
+    document.getElementById('crushModal').classList.add('show');
+  },
+  closeModal(){document.getElementById('crushModal').classList.remove('show');},
+
+  // ---- settings modal ----
+  showSettingsModal(){
+    const cfg=loadApiConfig();
+    document.getElementById('sApiUrl').value=cfg.apiUrl||'';
+    document.getElementById('sApiKey').value=cfg.apiKey||'';
+    document.getElementById('sModel').value=cfg.model||'';
+    document.getElementById('sSysPrompt').value=cfg.systemPrompt||'';
+    document.getElementById('apiTestResult').innerHTML='';
+    document.getElementById('settingsModal').classList.add('show');
+  },
+
+  closeSettingsModal(){
+    document.getElementById('settingsModal').classList.remove('show');
+  },
+
+  saveApiConfig(){
+    const cfg={
+      apiUrl:document.getElementById('sApiUrl').value.trim(),
+      apiKey:document.getElementById('sApiKey').value.trim(),
+      model:document.getElementById('sModel').value.trim(),
+      systemPrompt:document.getElementById('sSysPrompt').value.trim()
+    };
+    saveApiConfig(cfg);
+    this.closeSettingsModal();
+  },
+
+  async testApiConnection(){
+    const el=document.getElementById('apiTestResult');
+    el.innerHTML='<div class="ai-loading"><div class="spinner"></div>测试中...</div>';
+    const apiUrl=document.getElementById('sApiUrl').value.trim();
+    const apiKey=document.getElementById('sApiKey').value.trim();
+    if(!apiUrl||!apiKey){el.innerHTML='<div class="ai-error">请填写 API 端点和 Key</div>';return;}
+    const cfg={
+      apiUrl:apiUrl,
+      apiKey:apiKey,
+      model:document.getElementById('sModel').value.trim(),
+      systemPrompt:document.getElementById('sSysPrompt').value.trim()
+    };
+    const prev=loadApiConfig();
+    saveApiConfig(cfg);
+    try{
+      await this.callAI(1,'测试','你好');
+      el.innerHTML='<div style="color:#2e7d32;font-weight:600;padding:8px;">✅ 连接成功！API 配置可用。</div>';
+    }catch(e){
+      el.innerHTML='<div class="ai-error">❌ 连接失败：'+esc(e.message)+'</div>';
+    }
+    saveApiConfig(prev); // Always restore previous config after test
+  },
+
+  saveCrush(){
+    const id=document.getElementById('cfEditId').value;
+    const name=document.getElementById('cfName').value.trim();
+    if(!name)return alert('请输入昵称');
+    if(id){
+      const c=this.store.crushes.find(x=>x.id===id);
+      if(c){
+        c.name=name;c.mbti=document.getElementById('cfMbti').value;
+        c.personality=document.getElementById('cfPersonality').value;
+        c.meetMethod=document.getElementById('cfMeetMethod')?.value||'';
+        c.note=document.getElementById('cfNote').value;
+        c.events.push({ts:new Date().toISOString(),type:'profile_updated'});
+      }
+    }else{
+      const c=nc(name);
+      c.mbti=document.getElementById('cfMbti').value;
+      c.personality=document.getElementById('cfPersonality').value;
+      c.meetMethod=document.getElementById('cfMeetMethod')?.value||'';
+      c.note=document.getElementById('cfNote').value;
+      this.store.crushes.push(c);
+    }
+    sv(this.store);this.closeModal();this.renderAll();
+  },
+  deleteCrush(id){
+    if(!confirm('确定删除该档案吗？此操作不可恢复。'))return;
+    this.store.crushes=this.store.crushes.filter(c=>c.id!==id);
+    sv(this.store);this.renderAll();
+  },
+
+  selCrush(id){this._scid=id;},
+
+  // ==================== TAB 1: DASHBOARD ====================
+  renderDash(){
+    const el=document.getElementById('dashContent');
+    const crushes=this.store.crushes;
+    if(!crushes.length){el.innerHTML='<div class="empty-state"><div class="icon">💝</div><p>还没有心上人档案，从今天开始记录吧。</p><button class="btn btn-primary" onclick="app.showCreateModal()">+ 新建档案</button></div>';return;}
+    let html='<div class="stats-row">';
+    html+=`<div class="stat-card"><div class="stat-value">${crushes.length}</div><div class="stat-label">心上人</div></div>`;
+    const ts=crushes.reduce((s,c)=>s+c.signals.length,0);
+    html+=`<div class="stat-card"><div class="stat-value">${ts}</div><div class="stat-label">总信号</div></div>`;
+    const ti=crushes.reduce((s,c)=>s+c.interactions.length,0);
+    html+=`<div class="stat-card"><div class="stat-value">${ti}</div><div class="stat-label">总互动</div></div>`;
+    const hi=crushes.reduce((b,c)=>c.stage>b.stage?c:b,crushes[0]);
+    html+=`<div class="stat-card"><div class="stat-value">${SE[hi.stage]||'🌱'}</div><div class="stat-label">最高进度</div></div>`;
+    html+='</div><div class="crush-grid">';
+    crushes.forEach(c=>{
+      const sc=this.signalCounts(c);
+      const recent=c.signals.slice(-10);
+      const g=(sc.total>0?(sc.g/sc.total*100):0).toFixed(0);
+      html+=`<div class="crush-card" onclick="app.selCrush('${c.id}');app.switchTab('journey')">
+        <button class="delete-btn" onclick="event.stopPropagation();app.deleteCrush('${c.id}')">×</button>
+        <span class="stage-badge stage-${c.stage}">${SN[c.stage]}</span>
+        <div class="name">${esc(c.name)}</div>
+        <div class="meta">${c.mbti||'MBTI未知'} · ${c.personality||'性格未设定'} · ${c.interactions.length}次互动</div>
+        <div class="signal-dots">${recent.map(s=>`<span class="signal-dot ${s.color}" title="${esc(s.desc||'')}"></span>`).join('')}${recent.length===0?'<span style="font-size:12px;color:var(--text-light)">暂无信号</span>':''}</div>
+        <div style="margin-top:8px;font-size:12px;color:var(--text-light);">🟢${sc.g} 🟡${sc.y} 🔴${sc.r} · 好感度 ${g}% · ${c.createdAt.slice(0,10)}</div>
+      </div>`;
+    });
+    html+='</div>';
+    el.innerHTML=html;
+  },
+
+  switchTab(tab){
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    const btn=document.querySelector(`[data-tab="${tab}"]`);
+    if(btn)btn.classList.add('active');
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    const panel=document.getElementById('panel-'+tab);
+    if(panel)panel.classList.add('active');
+    this.renderTab(tab);
+  },
+
+  // ==================== TAB 2: SIGNAL INTERPRETATION ====================
+  renderSignal(){
+    const el=document.getElementById('signalContent');
+    if(!this.ensureCrush()){el.innerHTML='<div class="empty-state"><div class="icon">🔍</div><p>先创建心上人档案。</p><button class="btn btn-primary" onclick="app.showCreateModal()">+ 新建档案</button></div>';return;}
+
+    const crushes=this.store.crushes;
+    if(!this._scid)this._scid=crushes[0].id;
+    const c=this.findCrush(this._scid)||crushes[0];
+    this._scid=c.id;
+    const sc=this.signalCounts(c);
+
+    let html=`<div class="form-row"><div class="form-group"><label>选择心上人</label><select onchange="app._scid=this.value;app.renderSignal();">${crushes.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div>`;
+
+    // Signal recording
+    html+=`<div class="card"><h3>📝 记录新信号</h3>
+      <div class="signal-bar">
+        <div class="signal-type" id="sigTypeGrp">
+          <button class="signal-type-btn g selected" data-color="g" onclick="app._ssc='g';app.upSigBtns();">🟢</button>
+          <button class="signal-type-btn y" data-color="y" onclick="app._ssc='y';app.upSigBtns();">🟡</button>
+          <button class="signal-type-btn r" data-color="r" onclick="app._ssc='r';app.upSigBtns();">🔴</button>
+        </div>
+        <input type="text" id="signalDesc" placeholder="描述信号..." style="flex:1;min-width:150px;padding:10px;border:2px solid var(--border);border-radius:10px;font-size:14px;font-family:var(--font);">
+        <button class="btn btn-primary" onclick="app.addSignal('${c.id}')">+ 记录</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-light);margin-top:8px;">🟢绿灯：主动找你、秒回、记住细节 | 🟡黄灯：聊得来但不主动、时冷时热 | 🔴红灯：已读不回、刻意回避 | 🏁友谊区：叫你兄弟/闺蜜、让你帮忙追别人</div>
+    </div>`;
+
+    // Signal stats + pie
+    html+=`<div class="card"><h3>📊 信号统计</h3>
+      <div class="stats-row"><div class="stat-card"><div class="stat-value" style="color:var(--green)">${sc.g}</div><div class="stat-label">🟢 绿灯</div></div><div class="stat-card"><div class="stat-value" style="color:var(--yellow)">${sc.y}</div><div class="stat-label">🟡 黄灯</div></div><div class="stat-card"><div class="stat-value" style="color:var(--red)">${sc.r}</div><div class="stat-label">🔴 红灯</div></div></div>
+      <div class="chart-wrap" style="max-width:320px;"><canvas id="sigPie"></canvas></div>
+    </div>`;
+
+    // AI Interpretation
+    const gRatio=sc.total>0?(sc.g/sc.total):0;
+    let interp='',advice='',cls='';
+    if(sc.total===0){interp='暂无足够数据进行解读。请先记录一些信号。';advice='';cls='think';}
+    else if(gRatio>=0.6){interp='信号表现积极！TA对你的好感信号明显多于模糊和消极信号。趋势向好，建议稳步推进。';advice='→ 可以在升温期推进到暧昧期，适当增加一对一互动。';cls='go';}
+    else if(gRatio>=0.3){interp='信号处于中性偏积极区域。TA对你有好感但可能还在观望，或者性格比较慢热。需要更多时间和耐心。';advice='→ 关注黄灯信号的变化趋势，适当增加正面的互动和惊喜。';cls='think';}
+    else{interp='目前红灯和黄灯占主导地位，TA可能对你还没有足够的好感，或者你们之间的节奏需要调整。';advice='→ 暂时减少主动联系频率，重新审视自己的追求方式，不要让对方感到压力。';cls='stop';}
+
+    html+=`<div class="card"><h3>🤖 AI 信号解读</h3><div class="verdict ${cls}">${interp}</div><p style="font-size:14px;line-height:1.8;">${advice}</p>
+      <div style="margin-top:12px;font-size:13px;color:var(--text-light);">解读基于 ${sc.total} 条信号记录 · 绿灯占比 ${(gRatio*100).toFixed(0)}% · 当前阶段：${SN[c.stage]}</div>
+    </div>`;
+
+    // Chat log analysis
+    html+=`<div class="card"><h3>💬 聊天记录分析</h3><p class="subtitle">粘贴聊天记录或上传聊天截图，自动分析感情温度</p>
+      <div class="upload-zone" id="chatUploadZone" onclick="document.getElementById('chatImageInput').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="event.preventDefault();this.classList.remove('drag');app.handleImageDrop(event)">
+        <div class="upload-icon">📸</div>
+        <p style="font-weight:600;font-size:14px;">点击上传或拖拽聊天截图</p>
+        <p class="upload-hint">支持微信/QQ等聊天界面截图 · 自动OCR识别文字</p>
+        <input type="file" id="chatImageInput" accept="image/*" onchange="app.handleImageUpload(event)" style="display:none;">
+      </div>
+      <div id="ocrStatus"></div>
+      <img id="chatPreview" class="upload-preview" style="display:none;" alt="预览">
+      <textarea id="chatLogInput" placeholder="粘贴微信/QQ聊天记录，或上传截图自动识别...&#10;例如：&#10;TA: 今天好累啊&#10;我: 怎么了，工作很多吗&#10;TA: 嗯，老板又加活了&#10;我: 辛苦了，改天请你喝奶茶&#10;TA: 哈哈哈好呀" style="min-height:150px;margin-top:12px;"></textarea>
+      <button class="btn btn-primary" onclick="app.analyzeChat()" style="margin-top:8px;">🔍 分析聊天记录</button>
+      <div id="chatResult"></div>
+    </div>`;
+
+    // Recent signals list
+    html+=`<div class="card"><h3>📋 最近信号</h3>`;
+    if(!c.signals.length)html+='<p style="color:var(--text-light)">暂无信号记录。</p>';
+    else{[...c.signals].reverse().slice(0,20).forEach(s=>{const em={g:'🟢',y:'🟡',r:'🔴'}[s.color];html+=`<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;display:flex;justify-content:space-between;"><span>${em} ${esc(s.desc||'(无描述)')}</span><span style="font-size:12px;color:var(--text-light)">${s.date?.slice(0,10)||''}</span></div>`;});}
+    html+='</div>';
+    el.innerHTML=html;
+
+    // pie chart
+    this.destroyCharts('sig');
+    if(sc.total>0){
+      const ctx=document.getElementById('sigPie');
+      if(ctx)this.charts['sigPie']=new Chart(ctx,{type:'doughnut',data:{labels:['绿灯🟢','黄灯🟡','红灯🔴'],datasets:[{data:[sc.g,sc.y,sc.r],backgroundColor:['#4caf84','#f0b34b','#e06060'],borderColor:'#fff',borderWidth:3}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{padding:16,font:{size:12}}}}}});
+    }
+    this._ssc='g';
+  },
+
+  _ssc:'g',
+  upSigBtns(){document.querySelectorAll('.signal-type-btn').forEach(b=>{b.classList.toggle('selected',b.dataset.color===this._ssc);});},
+  addSignal(id){
+    const desc=document.getElementById('signalDesc')?.value.trim();if(!desc)return;
+    const c=this.findCrush(id);if(!c)return;
+    c.signals.push({color:this._ssc,desc,date:new Date().toISOString()});
+    c.events.push({ts:new Date().toISOString(),type:'signal_recorded',data:{color:this._ssc}});
+    sv(this.store);document.getElementById('signalDesc').value='';this.renderSignal();
+  },
+
+  // ---- Image upload & OCR ----
+  _ocrWorker:null,
+
+  handleImageUpload(e){
+    const file=e.target.files[0];
+    if(!file)return;
+    this.processImage(file);
+  },
+
+  handleImageDrop(e){
+    const file=e.dataTransfer.files[0];
+    if(!file)return;
+    this.processImage(file);
+  },
+
+  async processImage(file){
+    if(!file.type.startsWith('image/')){alert('请上传图片文件。');return;}
+
+    // Preview
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      const preview=document.getElementById('chatPreview');
+      preview.src=ev.target.result;
+      preview.style.display='block';
+    };
+    reader.readAsDataURL(file);
+
+    // OCR
+    const status=document.getElementById('ocrStatus');
+    status.innerHTML='<div class="ocr-progress"><div class="spinner"></div> 正在 OCR 识别文字中，请稍候...</div>';
+
+    try{
+      const {data:{text}}=await Tesseract.recognize(file,'chi_sim+eng',{
+        logger:m=>{
+          if(m.status==='recognizing text'){
+            const pct=Math.round(m.progress*100);
+            status.innerHTML=`<div class="ocr-progress"><div class="spinner"></div> 识别中... ${pct}%</div>`;
+          }
+        }
+      });
+
+      const cleaned=this.cleanOcrText(text);
+      const textarea=document.getElementById('chatLogInput');
+      textarea.value=cleaned;
+      status.innerHTML=`<p style="color:var(--green);font-size:13px;margin-top:8px;">✅ 识别完成！共提取 ${cleaned.split('\n').filter(l=>l.trim()).length} 行文字。已自动填入下方文本框，点击「分析聊天记录」即可。</p>`;
+    }catch(err){
+      status.innerHTML=`<p style="color:var(--red);font-size:13px;margin-top:8px;">❌ 识别失败：${esc(err.message||'未知错误')}。请尝试更清晰的截图，或手动粘贴文字。</p>`;
+    }
+  },
+
+  cleanOcrText(text){
+    // Clean up common OCR noise for chat screenshots
+    let cleaned=text
+      .replace(/[|｜]/g,'') // remove vertical bars
+      .replace(/\b[A-Za-z]+\s+\d{1,2}[：:]\d{2}\b/g,'') // remove timestamps like "Monday 10:30"
+      .replace(/\d{1,2}[：:]\d{2}\s*[AP]M/g,'') // remove "10:30 AM"
+      .replace(/已读|未读|消息|语音|图片/g,'') // remove WeChat UI text
+      .replace(/\n{3,}/g,'\n\n') // collapse blank lines
+      .trim();
+
+    // Try to add TA:/我: prefixes based on common chat patterns
+    const lines=cleaned.split('\n').filter(l=>l.trim());
+    const processed=[];
+    for(let i=0;i<lines.length;i++){
+      let line=lines[i].trim();
+      if(!line)continue;
+      // Skip lines that look like UI elements
+      if(/^[\d:.\s]+$/.test(line))continue;
+      if(/微信|QQ|返回|关闭|添加到通讯录|发消息/.test(line))continue;
+
+      // Try to detect speaker from common WeChat layout (right-aligned = me, left = TA)
+      // Since OCR can't detect alignment, we'll alternate or let user fix
+      processed.push(line);
+    }
+
+    // Format as alternating conversation
+    let formatted=[];
+    let isMe=true;
+    for(let i=0;i<processed.length;i++){
+      const prefix=isMe?'我: ':'TA: ';
+      formatted.push(prefix+processed[i]);
+      // Heuristic: if the line is short, likely a reply, switch speaker
+      if(processed[i].length<20)isMe=!isMe;
+    }
+
+    return formatted.join('\n');
+  },
+
+  analyzeChat(){
+    const text=document.getElementById('chatLogInput')?.value.trim();
+    const el=document.getElementById('chatResult');
+    if(!text){el.innerHTML='<p style="color:var(--red);margin-top:8px;">请粘贴聊天记录或上传截图。</p>';return;}
+
+    // keyword analysis
+    const lines=text.split('\n').filter(l=>l.trim());
+    const myMsgs=lines.filter(l=>l.startsWith('我:')||l.startsWith('我：'));
+    const taMsgs=lines.filter(l=>l.startsWith('TA:')||l.startsWith('TA：')||l.startsWith('ta:')||l.startsWith('ta：'));
+    const allMsgs=myMsgs.length+taMsgs.length||lines.length;
+
+    // positive keywords
+    const posWords=['哈哈','笑','开心','好呀','可以','行','喜欢','不错','棒','嗯嗯','好哦','嘻嘻','嘿嘿','想','想你','等你','陪你','一起','约','见','想你','可爱','厉害','谢谢','感动','暖','太好吧','哈哈哈'];
+    const negWords=['嗯','哦','好','知道了','...','忙','累','算了','随便','再说吧','不用了','没事','呵呵'];
+    const qWords=['在干嘛','睡了吗','吃了吗','想我吗','有没有','要不','要不要','会不会','什么时候','在哪'];
+
+    let posCount=0,negCount=0,qCount=0,taCharCount=0,myCharCount=0;
+    taMsgs.forEach(m=>{const content=m.replace(/^(TA:|TA：|ta:|ta：)/,'');taCharCount+=content.length;posWords.forEach(w=>{if(content.includes(w))posCount++;});negWords.forEach(w=>{if(content.includes(w))negCount++;});});
+    myMsgs.forEach(m=>{const content=m.replace(/^(我:|我：)/,'');myCharCount+=content.length;qWords.forEach(w=>{if(content.includes(w))qCount++;});});
+
+    const taAvgLen=taMsgs.length>0?(taCharCount/taMsgs.length).toFixed(0):0;
+    const replyRatio=myMsgs.length>0?(taMsgs.length/myMsgs.length).toFixed(2):0;
+    const posRatio=allMsgs>0?(posCount/Math.max(1,taMsgs.length)).toFixed(2):0;
+
+    let temp='',tempColor='',tempAdv='';
+    if(taMsgs.length===0){temp='❄️ 冷 — 未检测到TA的发言，请确认格式（TA：xxx）';tempColor='var(--red)';tempAdv='';}
+    else if(parseFloat(replyRatio)>=0.8&&parseFloat(posRatio)>=0.5&&parseInt(taAvgLen)>10){temp='🔥 热 — TA回复积极、消息较长、正面词汇多';tempColor='var(--green)';tempAdv='TA对你的兴趣较高，可以适当升温。';}
+    else if(parseFloat(replyRatio)>=0.5){temp='🌤️ 温 — 有来有回，但还没有特别明显的热情信号';tempColor='var(--yellow)';tempAdv='TA不排斥和你聊天，但还需要更多情感连接。';}
+    else{temp='❄️ 冷 — TA的回复偏少、偏短、偏冷淡';tempColor='var(--red)';tempAdv='当前热度过低，建议暂停主动联系，重新评估策略。';}
+
+    el.innerHTML=`<div class="result-box">
+      <h4>📊 分析结果</h4>
+      <p><strong>感情温度：</strong><span style="color:${tempColor};font-size:18px;font-weight:700;">${temp}</span></p>
+      <div class="stats-row" style="margin-top:12px;">
+        <div class="stat-card"><div class="stat-value">${taMsgs.length}/${myMsgs.length}</div><div class="stat-label">TA/我 消息数</div></div>
+        <div class="stat-card"><div class="stat-value">${replyRatio}</div><div class="stat-label">回复比</div></div>
+        <div class="stat-card"><div class="stat-value">${taAvgLen}</div><div class="stat-label">TA平均字数</div></div>
+        <div class="stat-card"><div class="stat-value">${posCount}</div><div class="stat-label">正面词出现次数</div></div>
+      </div>
+      <p style="margin-top:8px;font-size:14px;">${tempAdv}</p>
+      <p style="font-size:12px;color:var(--text-light);margin-top:4px;">分析基于 ${allMsgs} 条消息 · 正面词密度 ${posRatio}/条 · 提问次数 ${qCount}</p>
+    </div>`;
+  },
+
+  // ==================== TAB 3: INTERACTION ANALYSIS ====================
+  renderAnalysis(){
+    const el=document.getElementById('analysisContent');
+    if(!this.ensureCrush()){el.innerHTML='<div class="empty-state"><div class="icon">📊</div><p>先创建心上人档案。</p><button class="btn btn-primary" onclick="app.showCreateModal()">+ 新建档案</button></div>';return;}
+
+    const crushes=this.store.crushes;
+    if(!this._scid)this._scid=crushes[0].id;
+    const c=this.findCrush(this._scid)||crushes[0];
+    this._scid=c.id;
+
+    let html=`<div class="form-row"><div class="form-group"><label>选择心上人</label><select onchange="app._scid=this.value;app.renderAnalysis();">${crushes.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div>`;
+
+    // Add interaction
+    html+=`<div class="card"><h3>📝 记录互动</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <select id="interType" style="padding:10px;border:2px solid var(--border);border-radius:10px;font-family:var(--font);">
+          <option value="chat">💬 聊天</option><option value="meet">🤝 见面</option><option value="call">📞 通话</option><option value="social">📱 社交媒体</option><option value="gift">🎁 送礼物</option><option value="date">🌹 约会</option><option value="other">📌 其他</option>
+        </select>
+        <input type="text" id="interNote" placeholder="互动内容..." style="flex:1;min-width:150px;padding:10px;border:2px solid var(--border);border-radius:10px;font-family:var(--font);">
+        <button class="btn btn-primary" onclick="app.addInteraction('${c.id}')">+ 记录</button>
+      </div>
+    </div>`;
+
+    // Frequency chart
+    html+=`<div class="card"><h3>📈 近30天互动频率</h3><div class="chart-wrap" style="max-width:100%;"><canvas id="tlChart"></canvas></div></div>`;
+
+    // Time analysis
+    const inters=c.interactions;
+    const totalDays=inters.length>0?Math.ceil((new Date()-new Date(inters[0].date))/(1000*86400)):0;
+    const freqPerWeek=totalDays>0?(inters.length/(totalDays/7)).toFixed(1):0;
+    const typeDist={};inters.forEach(i=>{typeDist[i.type]=(typeDist[i.type]||0)+1;});
+    const topType=Object.entries(typeDist).sort((a,b)=>b[1]-a[1])[0];
+    const stageDays=c.events.filter(e=>e.type==='stage_changed');
+    const currentStageStart=stageDays.length>0?stageDays[stageDays.length-1].ts:c.createdAt;
+    const daysInStage=Math.ceil((new Date()-new Date(currentStageStart))/(1000*86400));
+
+    // golden hour analysis
+    const hourDist={};inters.forEach(i=>{const h=new Date(i.date).getHours();const slot=h<6?'🌙凌晨':h<12?'☀️上午':h<14?'🕐午间':h<18?'🌤️下午':h<22?'🌆晚间':'🌙深夜';hourDist[slot]=(hourDist[slot]||0)+1;});
+    const goldenHr=Object.entries(hourDist).sort((a,b)=>b[1]-a[1])[0];
+
+    html+=`<div class="card"><h3>⏱️ 时间分析</h3>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-value">${inters.length}</div><div class="stat-label">总互动次数</div></div>
+        <div class="stat-card"><div class="stat-value">${freqPerWeek}</div><div class="stat-label">次/每周</div></div>
+        <div class="stat-card"><div class="stat-value">${daysInStage}天</div><div class="stat-label">当前阶段已持续</div></div>
+        <div class="stat-card"><div class="stat-value">${goldenHr?goldenHr[0]:'--'}</div><div class="stat-label">黄金互动时段</div></div>
+      </div>
+      <p style="font-size:14px;"><strong>主要互动类型：</strong>${topType?({chat:'💬 聊天',meet:'🤝 见面',call:'📞 通话',social:'📱 社交媒体',gift:'🎁 送礼物',date:'🌹 约会',other:'📌 其他'}[topType[0]]||topType[0]):'无'}</p>
+      <p style="font-size:14px;"><strong>建议：</strong>${goldenHr?`TA在「${goldenHr[0]}」时段互动最活跃，建议在此时间段主动发起聊天。`:''}${freqPerWeek<1?'当前互动频率偏低，可以适当增加联系。':freqPerWeek>7?'互动频率较高，注意不要让对方感到压力。':'互动频率适中，保持即可。'}</p>
+    </div>`;
+
+    // Recent interactions
+    html+=`<div class="card"><h3>📋 最近互动</h3>`;
+    if(!inters.length)html+='<p style="color:var(--text-light)">暂无互动记录。</p>';
+    else{[...inters].reverse().slice(0,30).forEach(i=>{const em={chat:'💬',meet:'🤝',call:'📞',social:'📱',gift:'🎁',date:'🌹',other:'📌'}[i.type]||'📌';html+=`<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;display:flex;justify-content:space-between;"><span>${em} ${esc(i.note||'(无描述)')}</span><span style="font-size:12px;color:var(--text-light);">${i.date?.slice(0,10)||''}</span></div>`;});}
+    html+='</div>';
+    el.innerHTML=html;
+
+    // line chart
+    this.destroyCharts('tl');
+    const ctx=document.getElementById('tlChart');if(!ctx)return;
+    const days=[];const now=new Date();
+    for(let i=29;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);days.push({label:`${d.getMonth()+1}/${d.getDate()}`,date:d.toISOString().slice(0,10),count:0});}
+    c.interactions.forEach(i=>{const d=i.date?.slice(0,10);const day=days.find(x=>x.date===d);if(day)day.count++;});
+    this.charts['tlLine']=new Chart(ctx,{type:'line',data:{labels:days.map(d=>d.label),datasets:[{label:'互动次数',data:days.map(d=>d.count),borderColor:'#e8536c',backgroundColor:'rgba(232,83,108,0.1)',fill:true,tension:.3,pointRadius:3,pointBackgroundColor:'#e8536c'}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}},x:{ticks:{maxTicksLimit:10,font:{size:11}}}}}});
+  },
+
+  addInteraction(id){
+    const type=document.getElementById('interType')?.value||'chat';
+    const note=document.getElementById('interNote')?.value.trim();if(!note)return;
+    const c=this.findCrush(id);if(!c)return;
+    c.interactions.push({type,note,date:new Date().toISOString()});
+    sv(this.store);document.getElementById('interNote').value='';this.renderAnalysis();
+  },
+
+  // ==================== TAB 4: STAGE JOURNEY ====================
+  renderJourney(){
+    const el=document.getElementById('journeyContent');
+    if(!this.ensureCrush()){el.innerHTML='<div class="empty-state"><div class="icon">🌱</div><p>先创建心上人档案。</p><button class="btn btn-primary" onclick="app.showCreateModal()">+ 新建档案</button></div>';return;}
+
+    const crushes=this.store.crushes;
+    if(!this._scid)this._scid=crushes[0].id;
+    const c=this.findCrush(this._scid)||crushes[0];
+    this._scid=c.id;
+    const sc=this.signalCounts(c);
+    const gRatio=sc.total>0?(sc.g/sc.total*100):0;
+
+    let html=`<div class="form-row"><div class="form-group"><label>选择心上人</label><select onchange="app._scid=this.value;app.renderJourney();">${crushes.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div>`;
+
+    // Heat bar
+    const heatLabel=gRatio>=70?'🔥 火热':gRatio>=40?'🌤️ 温暖':gRatio>0?'❄️ 偏冷':'-- 无数据';
+    html+=`<div class="card"><h3>❤️ 好感度热度计</h3>
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>${heatLabel}</span><span>${gRatio.toFixed(0)}%</span></div>
+      <div class="heat-bar" style="height:16px;"><div class="heat-fill" style="width:${gRatio}%;background:linear-gradient(90deg,var(--red),var(--yellow),var(--green));"></div></div>
+      <p style="font-size:12px;color:var(--text-light);margin-top:4px;">好感度 = 绿灯占比 · 基于 ${sc.total} 条信号</p>
+    </div>`;
+
+    // Stage timeline
+    html+='<div class="card"><h3>追求阶段进度</h3><div class="stage-timeline">';
+    for(let i=1;i<=5;i++){
+      let cls='';if(i<c.stage)cls='done';else if(i===c.stage)cls='active';
+      html+=`<div class="stage-step ${cls}"><div class="step-num">${i<c.stage?'✓':i}</div><div class="step-label">${SN[i]}</div></div>`;
+    }
+    html+='</div>';
+
+    const tips={
+      1:['找到共同话题，制造自然的聊天机会','展示你最真实、有趣的一面','记住对方提到的细节，在合适时机带出','保持互动频率：不每天轰炸，但稳定在场'],
+      2:['制造二人世界机会（从群体活动到1v1）','在生活小事上表现关心','建立"只有你们知道"的内部梗/回忆','适当展示你对感情的认真态度'],
+      3:['偶尔制造"距离感"，让对方感受到你的特别','问一些稍微私密的问题，加深情感连接','在对方困难时成为第一个出现的人','制造让对方心跳加速的瞬间'],
+      4:['确认对方给出至少3个以上绿灯信号','你们已有相对稳定的1v1互动','没有明确的竞争对手干扰','你的心理状态稳定，不是在焦虑中冲动','选好了时间和地点'],
+      5:['✅ 成功：持续经营感情，保持自我成长','💔 被拒：优雅处理，保留后路，评估是否继续']
+    };
+    html+='<h4 style="margin-top:12px;">当前阶段检查清单</h4>';
+    (tips[c.stage]||[]).forEach(t=>{html+=`<div style="padding:6px 0;font-size:14px;display:flex;align-items:center;gap:8px;"><input type="checkbox" style="accent-color:var(--primary);"> ${t}</div>`;});
+
+    html+='<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">';
+    for(let i=1;i<=5;i++){if(i===c.stage)continue;html+=`<button class="btn btn-sm btn-outline" onclick="app.changeStage('${c.id}',${i})">切换到「${SN[i]}」</button>`;}
+    html+='</div></div>';
+
+    // Progress chart (radar of stage completion)
+    html+=`<div class="card"><h3>📊 进度雷达</h3><div class="chart-wrap" style="max-width:400px;"><canvas id="progRadar"></canvas></div></div>`;
+
+    // Info
+    html+=`<div class="card"><h3>📋 ${esc(c.name)} 的信息</h3>
+      <p style="font-size:14px;">MBTI: ${c.mbti||'未设定'} | 性格: ${c.personality||'未设定'} | 模式: ${c.mode}</p>
+      <p style="font-size:13px;color:var(--text-light);">${c.note||'暂无备注'} | 创建于 ${c.createdAt.slice(0,10)}</p>
+      <button class="btn btn-sm btn-outline" style="margin-top:8px;" onclick="app.showEditModal(app.findCrush('${c.id}'))">✏️ 编辑档案</button>
+    </div>`;
+
+    // ---- AI Analysis Card ----
+    const aiAnalyses=(c.analyses||[]).filter(a=>a.stage===c.stage).sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+    html+=`<div class="ai-card" id="aiCard">
+      <h3>🤖 AI 军师分析 · 第${c.stage}阶段</h3>
+      <div class="subtitle">粘贴聊天记录，让 AI 帮你分析当前阶段的进展和下一步策略</div>
+      <textarea id="aiChatInput" placeholder="粘贴与 TA 的聊天记录...
+
+越多越好，AI 能给出更精准的分析" style="width:100%;min-height:120px;padding:12px;border:2px solid var(--border);border-radius:10px;font-size:14px;font-family:var(--font);resize:vertical;"></textarea>
+      <div style="margin-top:12px;">
+        <button class="btn btn-primary" id="aiAnalyzeBtn" onclick="app.runAIAnalysis(${c.stage},'${SN[c.stage].replace(/'/g,"\\'")}')">🔮 开始分析</button>
+        <span id="aiTimer" style="margin-left:12px;font-size:13px;color:var(--text-light);"></span>
+      </div>
+      <div id="aiResult" style="margin-top:12px;"></div>
+      <div id="aiHistory">`;
+    if(aiAnalyses.length>0){
+      html+='<h4 style="margin-top:16px;font-size:14px;color:var(--text-light);">历史分析</h4>';
+      aiAnalyses.forEach((a,i)=>{
+        const d=new Date(a.timestamp);
+        html+=`<div class="ai-history-item" onclick="app.toggleAIHistory(${i})"><span style="font-weight:600;">📅 ${d.toLocaleDateString('zh-CN')} ${d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}</span><span class="meta"> · ${(a.chatContent||'').slice(0,30)}...</span></div>`;
+        html+=`<div class="ai-history-detail" id="aiHistDetail${i}"><div class="ai-result-tabs">
+          <button class="ai-tab-btn active" onclick="app.switchAIHistTab(${i},'progress',this)">📊 进度评估</button>
+          <button class="ai-tab-btn" onclick="app.switchAIHistTab(${i},'advice',this)">💡 行动建议</button>
+          <button class="ai-tab-btn" onclick="app.switchAIHistTab(${i},'report',this)">📝 总结报告</button>
+        </div>
+        <div class="ai-tab-panel active" id="aiHistProg${i}">${esc(a.result?.progress||'')}</div>
+        <div class="ai-tab-panel" id="aiHistAdvice${i}">${esc(a.result?.advice||'')}</div>
+        <div class="ai-tab-panel" id="aiHistReport${i}">${esc(a.result?.report||'')}</div></div>`;
+      });
+    }
+    html+='</div></div>';
+
+    el.innerHTML=html;
+
+    // Radar chart
+    this.destroyCharts('prog');
+    const ctx=document.getElementById('progRadar');if(!ctx)return;
+    const ideal=[5,5,5,5,5];
+    const actual=[Math.min(5,(sc.g||0)),Math.min(5,(sc.y||0)),c.interactions.length>0?Math.min(5,c.interactions.length):0,c.stage,c.interactions.filter(i=>i.type==='meet'||i.type==='date').length];
+    this.charts['progRadar']=new Chart(ctx,{type:'radar',data:{labels:['绿灯信号','暧昧指数','互动频率','阶段推进','见面/约会'],datasets:[{label:'当前进度',data:actual,borderColor:'#e8536c',backgroundColor:'rgba(232,83,108,0.2)',borderWidth:2},{label:'完美状态',data:ideal,borderColor:'#ccc',backgroundColor:'rgba(0,0,0,0.03)',borderWidth:1,borderDash:[5,5]}]},options:{responsive:true,scales:{r:{beginAtZero:true,max:5,ticks:{stepSize:1}}}}});
+  },
+
+  changeStage(id,ns){
+    const c=this.findCrush(id);if(!c)return;
+    const old=c.stage;c.stage=ns;
+    c.events.push({ts:new Date().toISOString(),type:'stage_changed',data:{from:old,to:ns}});
+    sv(this.store);this.renderAll();
+  },
+
+  toggleAIHistory(i){
+    const el=document.getElementById('aiHistDetail'+i);
+    if(el)el.classList.toggle('open');
+  },
+
+  switchAIHistTab(i,tab,btn){
+    const parent=document.getElementById('aiHistDetail'+i);
+    if(!parent)return;
+    parent.querySelectorAll('.ai-tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    parent.querySelectorAll('.ai-tab-panel').forEach(p=>p.classList.remove('active'));
+    const map={progress:'aiHistProg',advice:'aiHistAdvice',report:'aiHistReport'};
+    const target=document.getElementById(map[tab]+i);
+    if(target)target.classList.add('active');
+  },
+
+  async runAIAnalysis(stageNum,stageName){
+    const chatEl=document.getElementById('aiChatInput');
+    const chatContent=chatEl?chatEl.value.trim():'';
+    if(!chatContent)return alert('请先粘贴聊天记录');
+
+    const btn=document.getElementById('aiAnalyzeBtn');
+    const timerEl=document.getElementById('aiTimer');
+    const resultEl=document.getElementById('aiResult');
+    btn.disabled=true;btn.textContent='⏳ 分析中...';
+    resultEl.innerHTML='<div class="ai-loading"><div class="spinner"></div>AI 正在分析...</div>';
+    const start=Date.now();
+    let timerInterval=setInterval(()=>{timerEl.textContent='已等待 '+Math.floor((Date.now()-start)/1000)+' 秒';},1000);
+
+    try{
+      const result=await this.callAI(stageNum,stageName,chatContent);
+      clearInterval(timerInterval);
+      timerEl.textContent='';
+      btn.disabled=false;btn.textContent='🔄 重新分析';
+      resultEl.innerHTML=`
+        <div class="ai-result-tabs">
+          <button class="ai-tab-btn active" onclick="app.switchAIResultTab('progress',this)">📊 进度评估</button>
+          <button class="ai-tab-btn" onclick="app.switchAIResultTab('advice',this)">💡 行动建议</button>
+          <button class="ai-tab-btn" onclick="app.switchAIResultTab('report',this)">📝 总结报告</button>
+        </div>
+        <div class="ai-tab-panel active" id="aiProgPanel">${esc(result.progress)}</div>
+        <div class="ai-tab-panel" id="aiAdvicePanel">${esc(result.advice)}</div>
+        <div class="ai-tab-panel" id="aiReportPanel">${esc(result.report)}</div>`;
+
+      // Save to crush data
+      const crushes=this.store.crushes;
+      if(this._scid){
+        const c=crushes.find(x=>x.id===this._scid);
+        if(c){
+          if(!c.analyses)c.analyses=[];
+          c.analyses.push({timestamp:new Date().toISOString(),stage:stageNum,chatContent:chatContent,result:result});
+          sv(this.store);
+          // Regenerate just the history section inline
+          const histEl=document.getElementById('aiHistory');
+          if(histEl){
+            let histHtml='';
+            const all=(c.analyses||[]).filter(a=>a.stage===stageNum).sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+            if(all.length>0){
+              histHtml+='<h4 style="margin-top:16px;font-size:14px;color:var(--text-light);">历史分析</h4>';
+              all.forEach((a,i)=>{
+                const d=new Date(a.timestamp);
+                histHtml+='<div class="ai-history-item" onclick="app.toggleAIHistory('+i+')"><span style="font-weight:600;">📅 '+d.toLocaleDateString('zh-CN')+' '+d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+'</span><span class="meta"> · '+(a.chatContent||'').slice(0,30)+'...</span></div>';
+                histHtml+='<div class="ai-history-detail" id="aiHistDetail'+i+'"><div class="ai-result-tabs">'+
+                  '<button class="ai-tab-btn active" onclick="app.switchAIHistTab('+i+',\'progress\',this)">📊 进度评估</button>'+
+                  '<button class="ai-tab-btn" onclick="app.switchAIHistTab('+i+',\'advice\',this)">💡 行动建议</button>'+
+                  '<button class="ai-tab-btn" onclick="app.switchAIHistTab('+i+',\'report\',this)">📝 总结报告</button>'+
+                  '</div>'+
+                  '<div class="ai-tab-panel active" id="aiHistProg'+i+'">'+esc(a.result?.progress||'')+'</div>'+
+                  '<div class="ai-tab-panel" id="aiHistAdvice'+i+'">'+esc(a.result?.advice||'')+'</div>'+
+                  '<div class="ai-tab-panel" id="aiHistReport'+i+'">'+esc(a.result?.report||'')+'</div></div>';
+              });
+            }
+            histEl.innerHTML=histHtml;
+          }
+        }
+      }
+    }catch(e){
+      clearInterval(timerInterval);
+      timerEl.textContent='';
+      btn.disabled=false;btn.textContent='🔮 重新分析';
+      resultEl.innerHTML='<div class="ai-error">❌ '+esc(e.message)+'</div>';
+    }
+  },
+
+  switchAIResultTab(tab,btn){
+    const container=btn.parentElement.parentElement;
+    container.querySelectorAll('.ai-tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    container.querySelectorAll('.ai-tab-panel').forEach(p=>p.classList.remove('active'));
+    const map={progress:'aiProgPanel',advice:'aiAdvicePanel',report:'aiReportPanel'};
+    const target=document.getElementById(map[tab]);
+    if(target)target.classList.add('active');
+  },
+
+  // ==================== TAB 5: WORKSHOP + CONFESSION ====================
+  renderWorkshop(){
+    const el=document.getElementById('workshopContent');
+    const crushes=this.store.crushes;
+    const mode=this.store.mode;
+
+    let html=`<div style="text-align:center;margin-bottom:20px;"><span style="background:var(--primary-light);color:var(--primary);padding:6px 16px;border-radius:20px;font-size:13px;font-weight:600;">当前模式：${mode==='sweet'?'💖 纯情模式':mode==='strategic'?'🎯 策略模式':'✨ 混合模式'}</span></div>`;
+
+    if(crushes.length>0){
+      html+=`<div class="form-group"><label>面向的心上人（可选）</label><select id="wsCrushId"><option value="">-- 通用 --</option>${crushes.map(x=>`<option value="${x.id}">${esc(x.name)} (${SN[x.stage]})</option>`).join('')}</select></div>`;
+    }
+
+    // Message generator
+    html+=`<div class="card"><h3>💌 情话生成器</h3>
+      <div class="form-row"><div class="form-group"><label>情境</label><select id="wsContext"><option value="sick">对方生病</option><option value="stress">考试/工作压力</option><option value="after_meet">刚见面后</option><option value="happy">对方分享开心事</option><option value="sad">对方低落</option><option value="holiday">节假日</option><option value="night">深夜</option><option value="morning">早安</option><option value="night_end">晚安</option><option value="miss">表达想念</option></select></div>
+      <div class="form-group"><label>对方性格</label><select id="wsPersonality"><option value="emotional">感性型</option><option value="rational">理性型</option><option value="tsundere">傲娇型</option><option value="gentle">温柔型</option></select></div></div>
+      <div class="form-group"><label>你们之间的一件小事</label><input type="text" id="wsMemory" placeholder="比如：TA上次说喜欢吃抹茶..."></div>
+      <button class="btn btn-primary btn-block" onclick="app.genMsg()">✨ 生成情话</button>
+      <div id="wsResult"></div>
+    </div>`;
+
+    // Confession generator
+    html+=`<div class="card"><h3>💍 表白词定制</h3><p class="subtitle">基于表白前评估清单，生成专属表白词</p>
+      <div class="form-row"><div class="form-group"><label>表白方式</label><select id="confessMethod"><option value="face">当面表白（推荐）</option><option value="text">消息表白</option><option value="letter">信件表白</option></select></div>
+      <div class="form-group"><label>你们之间最难忘的一件事 *</label><input type="text" id="confessMemory" placeholder="一件只有你们知道的事"></div></div>
+      <button class="btn btn-primary btn-block" onclick="app.genConfess()">💍 生成表白词</button>
+      <div id="confessResult"></div>
+    </div>`;
+
+    // Formula
+    html+=`<div class="card"><h3>📖 三层情感表达公式</h3>
+      <div style="font-size:14px;line-height:1.8;">
+        <div class="layer"><span class="layer-label">第一层「看见」</span><br>我注意到了你身上具体的 XX</div>
+        <div class="layer"><span class="layer-label">第二层「感受」</span><br>这让我感到/想到/意识到了 XX</div>
+        <div class="layer"><span class="layer-label">第三层「期待」</span><br>我想/希望 XX（留有余地的期待）</div>
+      </div>
+    </div>`;
+
+    el.innerHTML=html;
+  },
+
+  genMsg(){
+    const ctx=document.getElementById('wsContext')?.value||'miss';
+    const pers=document.getElementById('wsPersonality')?.value||'gentle';
+    const memory=document.getElementById('wsMemory')?.value.trim();
+    const mode=this.store.mode;
+
+    const T={
+      sick:{emotional:{see:'听说你生病了，我一整天都在想这件事。',feel:'想到你一个人不舒服，我心里就放不下。',hope:'虽然不能替你难受，但如果你需要什么，哪怕是聊聊天，我都在。'},rational:{see:'注意到你这两天状态不太好。',feel:'我发现在意一个人的时候，连她感冒都会让人走神。',hope:'照顾好自己。如果需要帮忙带点什么，直接跟我说。'},tsundere:{see:'听说某人感冒了。',feel:'虽然你肯定又要说"没事"，但我居然有点不放心。',hope:'等你好了我请你吃东西好了——别误会，只是庆祝你康复。'},gentle:{see:'知道你生病了，今天肯定很辛苦吧。',feel:'想到你难受，我也不知道为什么就有点心疼。',hope:'好好休息，想说话的时候我都在。'}},
+      stress:{emotional:{see:'你这段时间的辛苦，我都看在眼里。',feel:'看到一个人全力以赴的样子真的很打动人。',hope:'你已经做得很好了。不管结果怎样，都有人觉得你很棒。'},rational:{see:'注意到你最近压力很大，每天都在忙。',feel:'我发现认真的人身上有种特别的光。',hope:'忙完这一阵一起去放松一下吧——我约你。'},tsundere:{see:'哟，最近工作狂模式全开了。',feel:'虽然你肯定说不需要，但我居然有点担心你会不会太拼了。',hope:'偶尔也让自己喘口气，不然我会觉得我的关心白费了。'},gentle:{see:'看到你最近这么拼，真的很不容易。',feel:'说实话，有点心疼，但又觉得认真的你特别好。',hope:'忙完记得告诉我，想听你说说。'}},
+      after_meet:{emotional:{see:'今天见完你到现在，脑子里还是挥之不去。',feel:'你说话时眼睛亮起来的样子，让我觉得时间过得太快了。',hope:'已经开始期待下一次见面了。'},rational:{see:'今天有几句话你说的时候，我一直在想。',feel:'我发现和你聊天的时候，时间总是过得特别快——这在别人身上很少发生。',hope:'下次换个地方继续聊吧，我有个地方一直想带你去。'},tsundere:{see:'今天居然还挺开心的。',feel:'虽然不想承认，但跟你待着确实让人心情变好。',hope:'行吧，下次有空再说。不过你要是约我，我不会拒绝的。'},gentle:{see:'今天我记住了一个画面：你笑得时候的样子。',feel:'不知道为什么，回来之后一直觉得暖暖的。',hope:'下次见面之前，我会好好攒一些想跟你说的话。'}},
+      happy:{emotional:{see:'看你这么开心，我的心情也跟着好了。',feel:'你开心的样子真的很感染人。',hope:'希望以后有更多让你开心的事，而我能成为其中一部分。'},rational:{see:'注意到你分享的时候语气都变了。',feel:'我发现你快乐的时候，比平时更让人想靠近。',hope:'恭喜你——等有时间一起庆祝一下。'},tsundere:{see:'哦，某人今天心情不错嘛。',feel:'虽然你肯定要嘚瑟，但你开心的时候还挺可爱的。',hope:'行吧，替你高兴一下。下次请我吃饭就更好了。'},gentle:{see:'看到你分享的事，真替你高兴。',feel:'你开心的消息成了我今天最温暖的一件事。',hope:'以后无论好事坏事，我都是你最忠实的听众。'}},
+      sad:{emotional:{see:'感觉到你心里有事。',feel:'看到你不开心，我也不好受。',hope:'不需要马上好起来。需要的时候，我在。'},rational:{see:'你说得不多，但我感觉到你情绪不太好。',feel:'我发现一个人的情绪是藏不住的，尤其是我在意的人。',hope:'如果你想聊聊，我随时有空。如果你不想说，我也只是在这里。'},tsundere:{see:'你今天好像不太对劲。',feel:'虽然你肯定说没事——但我居然有点在意。',hope:'不说就不说吧。不过记着，你想说的时候，我耳朵是免费的。'},gentle:{see:'你不用说我也知道，今天不太好过。',feel:'陪着你什么都不做，对我而言也不是浪费。',hope:'难过可以慢慢来，我会在旁边耐心等你好起来。'}},
+      holiday:{emotional:{see:'这个节日大家都在说祝福的话，但我只想说给你听。',feel:'因为今年最特别的事，就是认识了你。',hope:'下一个节日，希望我们能一起过。'},rational:{see:'节日快乐——这是对所有人说的话，但对你是认真的。',feel:'回想了一下，今年最有意义的遇见就是你。',hope:'有空一起吃顿饭吧。'},tsundere:{see:'好啦，节日快乐。',feel:'虽然很俗但我还是想说——认识你这件事还挺幸运的。',hope:'好好过节，别吃太多。当然你吃多了跟我说，我也觉得挺好。'},gentle:{see:'这个特别的节日，第一个想祝福的人就是你。',feel:'没有什么特别的理由，就是觉得你值得被好好祝福。',hope:'愿你一切都好，因为我希望你快乐这件事，已经变成我的一种习惯了。'}},
+      night:{emotional:{see:'晚上总是让人想很多，而我想的总是你。',feel:'夜晚安静下来的时候，最想跟你说话。',hope:'也许有一天，我们可以不用说晚安，因为就在彼此身边。'},rational:{see:'晚上的思绪总是比白天更诚实。',feel:'我发现夜深人静的时候，想到的都是平时不敢说的事。',hope:'不知道你有没有在听——如果有，记得早点休息。'},tsundere:{see:'这么晚了，你应该还没睡吧。',feel:'才不是想你了才发消息——好吧，可能就是。',hope:'早点睡。要梦到我，不然我会不高兴。'},gentle:{see:'这个时间，不知道你是不是也在想些什么。',feel:'深夜最温柔的部分就是可以不用伪装。',hope:'想跟你说一句话：不管多晚，你都不是一个人。'}},
+      morning:{emotional:{see:'早上的第一缕阳光，让我想到你。',feel:'新的一天开始了，想到今天可能会收到你的消息，整个一天都值得期待。',hope:'早安。希望你今天遇到的都是好事。'},rational:{see:'新的一天开始了。',feel:'我发现早上第一个想到的人，就是心里最重要的人。',hope:'早安。今天有什么计划吗——我只是想找个理由跟你说话。'},tsundere:{see:'醒了没？',feel:'才不是特意跟你说早安——我只是刚好看到窗外的阳光挺好的。',hope:'行吧，都给你发了早安了，今天必须好好过。'},gentle:{see:'早安。今天的天气很好，让我想到你。',feel:'美好的一天值得分享给美好的人。',hope:'希望你的今天，从收到这条消息开始，全是好事。'}},
+      night_end:{emotional:{see:'一天结束了，最后想跟你说的话是——',feel:'有你出现在我生活里，每一天都变得不一样了。',hope:'晚安。愿你梦里有温柔的事。'},rational:{see:'夜深了，复盘今天唯一重要的事：跟你有关的那些瞬间。',feel:'我发现生活里多了一个让人期待的人，真的会完全不一样。',hope:'晚安——明天继续当我在意的那个人。'},tsundere:{see:'好啦，该睡了。',feel:'虽然不想承认，但今天最好的事就是跟你聊的那些有的没的。',hope:'快睡。别熬夜了，不然明天我可要唠叨你了。'},gentle:{see:'今晚的星星不多，但想到你，夜空好像也没那么暗了。',feel:'你是我睡前最后一件温柔的事。',hope:'晚安。希望你睡得安稳，明天见。'}},
+      miss:{emotional:{see:'已经好几天没跟你好好说话了，总觉得少了点什么。',feel:'想念一个人的时候，连看到好笑的段子都想先分享给你。',hope:'不知道你最近怎么样——有空的话跟我说说。'},rational:{see:'最近少了你的消息，生活安静了很多。',feel:'我发现习惯一个人是很可怕的事——因为你不在的时候，会清晰地感到缺失。',hope:'只是想让你知道，有人在想你。没有压力，就是陈述一个事实。'},tsundere:{see:'好吧，我承认——好像有点想你。',feel:'这可不是每天都会发生的事，你应该感到荣幸。',hope:'什么时候有空？不准说不知道。'},gentle:{see:'最近好像很久没看到你发消息了。',feel:'你的缺席让我意识到，你在我生活里已经占了很重要的位置。',hope:'想念不说出来也会过期——所以我想你了。'}}
+    };
+    const ct=T[ctx]||T['miss'];
+    let t=mode==='sweet'?(ct['emotional']||ct['gentle']):mode==='strategic'?(ct['rational']||ct['gentle']):(ct[pers]||ct['gentle']);
+    const layers=[{label:'第一层「看见」',text:t.see},{label:'第二层「感受」',text:t.feel},{label:'第三层「期待」',text:t.hope}];
+    if(memory){layers[0].text=`记得你说过"${memory}"——我一直都记着。`;}
+    let full=layers.map(l=>l.text).join('');
+    const re=document.getElementById('wsResult');
+    re.innerHTML=`<div class="message-card">${layers.map(l=>`<div class="layer"><span class="layer-label">${l.label}</span><p style="margin:4px 0 0;font-size:15px;line-height:1.7;">${esc(l.text)}</p></div>`).join('')}<div style="margin-top:16px;padding:16px;background:rgba(255,255,255,0.8);border-radius:10px;"><p style="font-size:12px;font-weight:700;color:var(--primary);margin-bottom:4px;">📋 完整消息（可直接复制）</p><p style="font-size:15px;line-height:1.9;" id="copyText">${esc(full)}</p><button class="btn btn-sm btn-outline" style="margin-top:8px;" onclick="navigator.clipboard.writeText(document.getElementById('copyText').textContent).then(()=>this.textContent='✓ 已复制')">📋 一键复制</button></div></div>`;
+  },
+
+  genConfess(){
+    const method=document.getElementById('confessMethod')?.value||'face';
+    const memory=document.getElementById('confessMemory')?.value.trim();
+    const el=document.getElementById('confessResult');
+    if(!memory){el.innerHTML='<p style="color:var(--red);margin-top:8px;">请填写你们之间最难忘的一件事。</p>';return;}
+
+    const openings={face:'我一直想当面跟你说一件事，今天终于鼓起勇气了。',text:'有一件事想了很久，还是想用文字的方式认真地告诉你。',letter:'写这封信的时候，脑子里全是关于你的画面。'};
+    const mids=[`记得那一次${memory}——那个瞬间我就在想，这个人对我来说是不一样的。`,
+      '其实我已经藏了很久了。不是一时冲动，是很认真地、想了又想才决定说的。',
+      '你不是我见过最完美的人，但你是我遇到之后，最想让时间停下来的人。'];
+    const ends={face:'所以我想当面问你——做我女朋友好不好？',text:'不管你的回答是什么，我都感谢你出现在我的生命里。如果你愿意，我想牵着你的手走下去。',letter:'写到这里，手心都在出汗。但我还是想说：我喜欢你，想和你在一起。不管你怎么想，我都感谢你出现在我的生命里。'};
+
+    const full=openings[method]+'\n\n'+mids[Math.floor(Math.random()*mids.length)]+'\n\n'+ends[method];
+    el.innerHTML=`<div class="message-card"><h4>💍 你的专属表白词</h4><p style="font-size:15px;line-height:2;white-space:pre-wrap;" id="confessText">${esc(full)}</p><button class="btn btn-sm btn-outline" style="margin-top:12px;" onclick="navigator.clipboard.writeText(document.getElementById('confessText').textContent).then(()=>this.textContent='✓ 已复制')">📋 一键复制</button><p style="font-size:12px;color:var(--text-light);margin-top:8px;">方式：${method==='face'?'当面表白（推荐）':method==='text'?'消息表白':'信件表白'} | 建议先运行「阶段旅程」确认是否到了表白时机</p></div>`;
+  },
+
+  // ==================== TAB 6: STRATEGY PLANNING ====================
+  renderStrategy(){
+    const el=document.getElementById('strategyContent');
+    if(!this.ensureCrush()){el.innerHTML='<div class="empty-state"><div class="icon">🗺️</div><p>先创建心上人档案来生成策略。</p><button class="btn btn-primary" onclick="app.showCreateModal()">+ 新建档案</button></div>';return;}
+
+    const crushes=this.store.crushes;
+    if(!this._scid)this._scid=crushes[0].id;
+    const c=this.findCrush(this._scid)||crushes[0];
+    this._scid=c.id;
+    const sc=this.signalCounts(c);
+    const gRatio=sc.total>0?(sc.g/sc.total*100).toFixed(0):0;
+
+    const stageStrats={
+      1:{name:'破冰期策略',focus:'建立初步印象，让对方记住你',steps:['找到3个以上共同话题（兴趣爱好/工作/生活），从这些话题自然切入','每周保持2-4次互动，不过度轰炸','记住TA提到的3件以上的小事，在下次聊天中自然带出——这会大大加分','展示你生活中最有趣的一面：朋友圈/动态保持活跃但不刻意','观察TA的反应：回复速度、话题延伸意愿、是否主动找你'],avoid:['不要过早表白或表达强烈好感','不要每天早安晚安（除非对方也在发）','不要在TA不回复时连续追问']},
+      2:{name:'升温期策略',focus:'从"普通熟人"升级为"特别的存在"',steps:['创造第一次单独见面的机会（从群体活动自然过渡到1v1）','在生活小事上表现关心（TA加班时的一杯奶茶、TA生病时的一句问候）','建立1-2个"只有你们知道"的内部梗/回忆','找到TA的兴趣点，做功课，让TA觉得你特别懂TA','增加互动频率到每周4-6次，但每次保持质量'],avoid:['不要在群体里表现出对TA的特别关注（会引起反感）','不要把关心变成唠叨或过度干涉','不要因为TA对别人好而吃醋']},
+      3:{name:'暧昧期策略',focus:'让TA意识到你对TA来说不一样',steps:['偶尔制造"距离感"（有意减少1-2天联系，看TA是否主动）','问一些私密但不越界的问题："你最看重一个人的什么品质？"','在TA遇到困难时，成为第一个出现并提供实际帮助的人','开始在聊天中加入轻微的暗示："最近跟你聊天成了我一天最期待的事"','创造能让心跳加速的瞬间（不经意间的对视、自然的肢体接触）'],avoid:['不要在这个阶段引入竞争对手的话题','不要把暧昧搞成友谊区（停止当树洞）','不要过于热烈把人吓跑——留白很重要']},
+      4:{name:'表白前策略',focus:'选择最佳时机，做好万全准备',steps:['盘点所有绿灯信号，确认满足3个以上','确认没有明确的竞争对手在干扰','选择一个两人都放松的场景（饭后散步、公园、熟悉的咖啡馆）','准备表白词——具体参考「情话工坊 → 表白词定制」','做好被拒的心理准备：优雅接受，不留遗憾'],avoid:['不要在对方情绪低落/压力大时表白','不要在消息里表白（当面真诚度最高）','不要制造压力——给对方留退路']}
+    };
+
+    const strat=stageStrats[c.stage]||stageStrats[1];
+
+    let html=`<div class="form-row"><div class="form-group"><label>选择心上人</label><select onchange="app._scid=this.value;app.renderStrategy();">${crushes.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div></div>`;
+
+    html+=`<div class="card"><h3>🗺️ ${strat.name}</h3><p class="subtitle">核心目标：${strat.focus}</p><p style="font-size:13px;color:var(--text-light);margin-bottom:12px;">当前阶段：${SN[c.stage]} | 好感度：${gRatio}% | MBTI：${c.mbti||'未设定'}</p>`;
+
+    html+='<h4 style="color:var(--green);">✅ 行动步骤</h4><ol style="line-height:2;padding-left:20px;">';
+    strat.steps.forEach(s=>{html+=`<li>${s}</li>`;});
+    html+='</ol>';
+
+    html+='<h4 style="color:var(--red);margin-top:12px;">⚠️ 注意事项</h4><ul style="line-height:2;padding-left:20px;">';
+    strat.avoid.forEach(a=>{html+=`<li>${a}</li>`;});
+    html+='</ul></div>';
+
+    // ---- Icebreaker strategies (based on meet method) ----
+    const meetMethods={
+      friend_intro:{icon:'👥',name:'朋友介绍',focus:'借助共同朋友作为"天然桥梁"建立信任',desc:'你们通过共同朋友认识，这给了你天然的信任背书。利用好"第三方视角"——朋友的推荐比你的自我介绍更有说服力。',steps:['让朋友在群聊或聚会上"不经意"地帮你提起话题或制造互动','第一次单独接触时，自然提起朋友："XX上次说到你..."，显得不刻意','请朋友帮忙组局（3-4人小局），在轻松的氛围中自然互动','从朋友口中了解TA的兴趣爱好，做好功课后再展开对话','注意：不要过度依赖朋友传话，尽早建立你们的直接联系'],avoid:['不要让朋友当"传话筒"或"情报员"——会被觉得不真诚','不要在朋友面前过度表现对TA的好感——会传出闲话','不要通过朋友施压或打探TA对你的看法'],firstMsg:'嘿你好，我是XX的朋友[你的名字]。XX总说起你，今天终于加上啦 😄'},
+      social_app:{icon:'📱',name:'社交软件',focus:'在海量匹配中脱颖而出，快速建立真实连接',desc:'社交软件上每个人都在被无数人搭讪。你的目标是让人记住你——不是靠花言巧语，而是靠真实和有趣。',steps:['仔细看TA的个人资料和动态，找到至少3个可以聊的话题切入点','第一条消息就要与众不同：不要"你好""在干嘛"，而是直接从TA的兴趣切入','交换3-5轮有质量的对话后，自然地提出线下见面（咖啡/展览等低压力场景）','见面时展示你在资料里看不到的一面，制造惊喜感','互加微信后保持稳定联系，不要太频繁——展示你的独立生活'],avoid:['不要只发"嗨""在吗""美女"——你会被瞬间划掉','不要在聊了3句就要对方照片/微信——建立价值后再要','不要见光死——照片和本人差距别太大，真诚最重要'],firstMsg:'看了你的动态，你拍的那组[具体事物]的照片构图很有意思，是在[地点]拍的嘛？'},
+      classmate:{icon:'🏫',name:'同学/同事',focus:'从"熟人"变"特别的人"，逐步跨越关系边界',desc:'你们有共同环境和日常接触的机会，这是最大的优势。挑战在于：如何在不尴尬的前提下让对方注意到你。',steps:['利用日常接触制造"偶然"的单独相处机会（下课/下班一起走一段路）','从学业/工作话题自然延伸到个人生活和兴趣','在集体活动时选TA旁边的位置，增加接触频率','借助学业/工作上的小忙作为切入点："这个我不太懂，能帮我看一下吗？"','在TA遇到学业/工作困难时，第一个提供具体帮助（而非泛泛安慰）'],avoid:['不要在公开场合表现得太明显——同事/同学的八卦速度很快','不要因为对方对你友善就以为是暧昧——同学/同事天然会友善','不要一上来就告白——你们还要天天见面，失败后很尴尬'],firstMsg:'今天的[课/会]你笔记整理得好清楚，有什么技巧吗 😂'},
+      encounter:{icon:'☕',name:'偶遇/搭讪',focus:'从零开始建立信任，让对方感受到你的真诚',desc:'这是难度最高的开场方式，因为你完全是个陌生人。核心原则：给对方安全感，让对方觉得你不是随便搭讪，而是真的被她本人吸引了。',steps:['选择一个自然的环境（咖啡馆、书店、音乐会），不要在人少或封闭空间搭讪','开场要真诚且具体："你好，刚才注意到你在看XX书/听XX歌，我也很喜欢..."','展示你是一个正常、安全、有独立生活的人——可以在对话中自然带出','第一次只需交换微信/联系方式即可，不要当场要约会','加好友后的第一条消息延续现场的话题，让对方感受到"是你"的一致性'],avoid:['不要用油腻的台词——对方一天可能被搭讪好几次','如果对方明显不感兴趣（看手机、简短回复），立刻礼貌告别','不要问私密信息（住哪里、做什么工作等）——安全感第一'],firstMsg:'嗨，我是刚才在[地点]跟你聊了几句的那个人。那本[书名]我回家又想起，真的很有意思 😊'},
+      blind_date:{icon:'💍',name:'相亲',focus:'在"被安排"的框架下找到自发的火花',desc:'相亲的共同点是：双方都默认进入了"考察模式"。你的任务是让对方放松下来，把相亲变成自然的约会。',steps:['第一次见面选安静但不压抑的场所（咖啡馆>正餐厅），方便交谈','开场破冰时承认"相亲"二字但不被它定义："说起来有点好笑，不过就当认识个新朋友也挺好的"','展示你的生活和价值观，而不是你的收入和房产——细节比数字打动人','相亲后48小时内发消息表达你的感受，不玩"谁先发谁输"的游戏','如果第一印象不错，第二次见面要主动约，展示你的行动力'],avoid:['不要把相亲当成面试——不要问对方收入、家庭背景等敏感问题','不要假装不在乎——真诚表达比故作冷漠更吸引人','不要在第一次见面就下定论——给彼此2-3次见面的机会'],firstMsg:'今天跟你聊天挺开心的，[提起你们聊过的一件事]让我又想了想。下次有空一起去[相关地点]看看？'},
+      hobby:{icon:'🎯',name:'兴趣圈子',focus:'以共同热爱为支点，从同好升级为灵魂伴侣',desc:'共同的兴趣爱好是最自然的破冰方式——你们已经有了最棒的共同话题。关键是在"同好"的基础上让对方看到你作为伴侣的可能性。',steps:['找到1-2个你真正有深度了解的领域，在交流中展示你的见识而非炫耀','在群组/社交平台上积极但有节制地发言（让TA注意到你但不觉得你话痨）','组织或参与线下活动（读书会/骑行/桌游等），创造面对面的自然接触','从活动中的搭话过渡到单独的私聊，话题从兴趣延伸到个人生活','当你们有了足够的兴趣交流基础后，可以开始约TA单独参加相关活动'],avoid:['不要"为了接近TA"假装喜欢某个兴趣——迟早会露馅','不要在圈子里对其他异性过分热情——会影响你在TA心中的印象','不要把对兴趣的热爱变成说教——分享热情，而非强加观点'],firstMsg:'你上次分享的[兴趣相关事物]让我又回去研究了一下，你那个[具体点]是怎么做到的？太厉害了！'},
+      other:{icon:'🌟',name:'其他方式',focus:'从已有的连接中找到突破口',desc:'无论怎么认识的，你们之间已经有了一个"连接点"。找到并放大它。',steps:['回顾你们认识的场景，找到那个"只有你们知道"的连接点','从共同经历或共同认识的人切入，建立亲近感','自然地展示你的生活维度——让对方看到一个立体的你','保持稳定但不紧迫的联系节奏','寻找机会把线上交流升级为线下见面'],avoid:['不要过度分析——有时候直觉比策略更有效','不要复制粘贴通用的搭讪话术——对方能感受到'],firstMsg:'最近想到我们认识的那个场景还挺有意思的，缘分真的很奇妙。最近怎么样？'}
+    };
+
+    const mm=c.meetMethod&&meetMethods[c.meetMethod]?meetMethods[c.meetMethod]:null;
+    if(mm){
+      html+=`<div class="card" style="border-left:4px solid var(--primary);"><h3>${mm.icon} 破冰策略 · ${mm.name}</h3><p class="subtitle">核心思路：${mm.focus}</p><p style="font-size:14px;line-height:1.8;margin-bottom:12px;">${mm.desc}</p>`;
+      html+='<h4 style="color:var(--green);">✅ 行动步骤</h4><ol style="line-height:2;padding-left:20px;">';
+      mm.steps.forEach(s=>{html+=`<li>${s}</li>`;});
+      html+='</ol>';
+      html+='<h4 style="color:var(--red);margin-top:12px;">⚠️ 注意</h4><ul style="line-height:2;padding-left:20px;">';
+      mm.avoid.forEach(a=>{html+=`<li>${a}</li>`;});
+      html+='</ul>';
+      html+=`<div style="margin-top:12px;padding:10px 14px;background:var(--primary-light);border-radius:8px;font-size:14px;line-height:1.8;"><strong>💬 破冰第一句话：</strong><br>"<span id="firstMsgText">${esc(mm.firstMsg)}</span>" <button class="btn btn-sm btn-outline" style="margin-left:8px;" onclick="navigator.clipboard.writeText(document.getElementById('firstMsgText').textContent).then(()=>this.textContent='✓ 已复制')">📋 复制</button></div>`;
+      html+='</div>';
+    }else if(c.stage===1){
+      html+=`<div class="card" style="border:2px dashed var(--border);text-align:center;padding:20px;"><p style="color:var(--text-light);">💡 在档案中设置<strong>认识方式</strong>，获取专属破冰策略和开场话术</p><button class="btn btn-sm btn-outline" style="margin-top:8px;" onclick="app.showEditModal(app.findCrush('${c.id}'))">✏️ 去设置</button></div>`;
+    }
+
+    // Full roadmap
+    html+=`<div class="card"><h3>🗺️ 完整追求路线图</h3>`;
+    for(let i=1;i<=5;i++){
+      const s=stageStrats[i];if(!s)continue;
+      const done=i<c.stage,active=i===c.stage;
+      html+=`<div style="padding:12px;margin:8px 0;border-radius:10px;border-left:4px solid ${done?'var(--green)':active?'var(--primary)':'var(--border)'};background:${active?'var(--primary-light)':done?'var(--green-bg)':'#fafafa'};"><strong>${done?'✅ ':active?'📍 ':''}阶段${i}：${s.name}</strong><br><span style="font-size:13px;color:var(--text-light);">${s.focus}</span></div>`;
+    }
+    html+='</div>';
+
+    el.innerHTML=html;
+  },
+
+  // ==================== TAB 7: CRISIS HANDLING ====================
+  renderCrisis(){
+    const el=document.getElementById('crisisContent');
+    const crises=[
+      {id:'reject',icon:'💔',name:'被拒后处理',desc:'对方明确拒绝了你的表白',color:'#e06060'},
+      {id:'cold',icon:'🥶',name:'被冷落/渐渐疏远',desc:'TA突然或慢慢减少了联系',color:'#f0b34b'},
+      {id:'friendzone',icon:'🤝',name:'进入友谊区',desc:'TA把你当好朋友/兄弟/闺蜜',color:'#f0b34b'},
+      {id:'rival',icon:'⚔️',name:'发现竞争对手',desc:'出现了其他追求者',color:'#e06060'},
+      {id:'screwup',icon:'🤦',name:'说错话/翻车了',desc:'说了不该说的话需要修复',color:'#f0b34b'}
+    ];
+
+    let html='<div class="card"><h3>🆘 危机处理中心</h3><p class="subtitle">选择你当前面临的危机类型</p>';
+    crises.forEach(cr=>{
+      html+=`<div class="crisis-card" onclick="app.showCrisis('${cr.id}')" style="border-left-color:${cr.color};"><strong>${cr.icon} ${cr.name}</strong><br><span style="font-size:13px;color:var(--text-light);">${cr.desc}</span></div>`;
+    });
+    html+='</div><div id="crisisDetail"></div>';
+    el.innerHTML=html;
+  },
+
+  showCrisis(type){
+    const el=document.getElementById('crisisDetail');
+    const contents={
+      reject:`<div class="card"><h3>💔 被拒后处理</h3>
+        <h4 style="color:var(--primary);">第一步（当天）：优雅接受</h4>
+        <p style="line-height:2;color:var(--red);">绝对不说的话：<br>❌ "为什么？我哪里不好？"<br>❌ "我们就不能试试吗？"<br>❌ 任何试图改变对方决定的话</p>
+        <p style="line-height:2;color:var(--green);">应该说：<br>"谢谢你告诉我。我知道这不容易说出口。我没事的，你也不用太不好意思，我们还是朋友。"</p>
+        <h4 style="color:var(--primary);margin-top:12px;">第二步（1-2周）：适当淡出</h4><p>不消失、不拉黑，但减少主动联系频率。给自己和对方缓冲期。把注意力放回自己身上。</p>
+        <h4 style="color:var(--primary);margin-top:12px;">第三步（1个月后）：评估是否值得继续</h4><p>判断标准：<br>• 对方拒绝后是否主动保持联系？<br>• 对方拒绝的原因是"时机不对"还是"不喜欢你"？<br>• 你的感情是真心还是执念？</p>
+      </div>`,
+      cold:`<div class="card"><h3>🥶 被冷落处理</h3>
+        <h4>诊断类型：</h4>
+        <p><span class="tag red">突然冷落</span> 之前热烈突然变冷 → 可能发生了什么事<br>
+        <span class="tag yellow">渐渐疏远</span> 频率慢慢降低 → 热情在消退<br>
+        <span class="tag">若即若离</span> 从没热烈过 → 本来就是普通关系</p>
+        <h4 style="margin-top:12px;">对策：</h4>
+        <p>• <strong>突然冷落</strong>：等3-5天，用一句轻松的消息试探，不追问原因<br>
+        • <strong>渐渐疏远</strong>：停止主动，制造让对方主动的机会（发一条让TA好奇的朋友圈）<br>
+        • <strong>若即若离</strong>：重新评估信号，是否误判了对方的兴趣</p>
+        <p style="margin-top:8px;padding:12px;background:var(--primary-light);border-radius:8px;">💡 拉回热度话术："最近突然很忙，好久没认真聊天了，你最近怎么样？"（轻描淡写重新开始）</p>
+      </div>`,
+      friendzone:`<div class="card"><h3>🤝 友谊区破围</h3>
+        <h4>自检：你真的在友谊区吗？</h4>
+        <p>• 对方明确用"朋友/兄弟/闺蜜"定义关系<br>• 对方向你倾诉喜欢其他人<br>• 对方让你帮忙追/分析其他人</p>
+        <h4 style="margin-top:12px;">破围四步策略：</h4>
+        <p><strong>第一步</strong>：停止当树洞，停止无限付出<br>
+        <strong>第二步</strong>：制造陌生感——适当减少联系，让对方感受到落差<br>
+        <strong>第三步</strong>：展示你的新面向——新的爱好、成就、精神状态的变化<br>
+        <strong>第四步</strong>：重新开始升温，这次更有策略地推进</p>
+        <p style="color:var(--red);">⚠️ 如果以上都不行：诚实评估对方是否真的喜欢你。不要把青春耗在不可能的人身上。</p>
+      </div>`,
+      rival:`<div class="card"><h3>⚔️ 竞争对手应对</h3>
+        <h4 style="color:var(--red);">绝对不要做：</h4>
+        <p>❌ 贬低竞争对手<br>❌ 急于表白（慌乱表白是最大的败笔）<br>❌ 对TA施加压力</p>
+        <h4 style="color:var(--green);margin-top:12px;">应该做：</h4>
+        <p>✅ 保持稳定，展示自己的独特价值<br>✅ 深化与TA的情感连接（竞争对手给热度，你给深度）<br>✅ 让TA看到"选你的理由"，而不是"不选对方的理由"</p>
+      </div>`,
+      screwup:`<div class="card"><h3>🤦 翻车修复</h3>
+        <h4>黄金处理时间：翻车后24小时内</h4>
+        <p><strong>修复话术框架：</strong><br>
+        1️⃣ <strong>承认</strong>："我刚才那句话说得不对/太急了"<br>
+        2️⃣ <strong>解释初衷</strong>："其实我是想说..."<br>
+        3️⃣ <strong>不过度道歉</strong>：一次就够，反复道歉会让对方更压力<br>
+        4️⃣ <strong>用幽默化解</strong>：轻度翻车可以自嘲收场</p>
+        <p style="padding:12px;background:var(--primary-light);border-radius:8px;margin-top:8px;">💡 示例："我刚才那句话好像说得有点傻（承认），其实我就是想让你知道我在意这件事（初衷）。算了，你就当我脑子短路了一下吧（幽默）。"</p>
+      </div>`
+    };
+    el.innerHTML=contents[type]||'';
+  },
+
+  // ==================== TAB 8: MBTI ANALYSIS ====================
+  renderMbti(){
+    const el=document.getElementById('mbtiContent');
+
+    let html='<div class="card"><h3>🧬 MBTI 性格分析</h3><p class="subtitle">文字描述、朋友圈截图，或手动选择</p>';
+
+    // ---- Method 1: Text description ----
+    html+=`<h4 style="margin-bottom:8px;">📝 方式一：文字描述</h4>
+    <div class="form-group"><label>描述TA的性格特征，AI帮你推断MBTI</label><textarea id="mbtiTraits" placeholder="例如：TA很内向，不太主动说话，但是一旦聊到感兴趣的话题就停不下来。做事很有计划，不太喜欢突然的变化..." style="min-height:80px;"></textarea></div>
+    <button class="btn btn-primary" onclick="app.inferMbti()" style="margin-bottom:8px;">🔍 推断 MBTI</button>
+    <div id="mbtiInferResult"></div>`;
+
+    // ---- Method 2: Social media screenshot ----
+    html+=`<h4 style="margin:16px 0 8px;">📸 方式二：朋友圈截图分析</h4>
+    <p class="subtitle">上传TA的朋友圈/微博/Twitter截图，AI从文字风格中推断MBTI</p>
+    <div class="upload-zone" id="mbtiUploadZone" onclick="document.getElementById('mbtiImageInput').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="event.preventDefault();this.classList.remove('drag');app.handleMbtiDrop(event)">
+      <div class="upload-icon">📸</div>
+      <p style="font-weight:600;font-size:14px;">点击上传或拖拽朋友圈截图</p>
+      <p class="upload-hint">支持微信朋友圈/微博/Twitter等社交媒体截图 · 越多的文字内容判断越准</p>
+      <input type="file" id="mbtiImageInput" accept="image/*" onchange="app.handleMbtiUpload(event)">
+    </div>
+    <div id="mbtiOcrStatus"></div>
+    <img id="mbtiPreview" class="upload-preview" style="display:none;" alt="预览">
+    <div id="mbtiSocialResult"></div>`;
+
+    // ---- MBTI grid ----
+    html+='<h4 style="margin-top:16px;">🧩 或手动选择：</h4><div class="mbti-grid">';
+    const ANALYSTS=['INTJ','INTP','ENTJ','ENTP'];
+    const DIPLOMATS=['INFJ','INFP','ENFJ','ENFP'];
+    const SENTINELS=['ISTJ','ISFJ','ESTJ','ESFJ'];
+    const EXPLORERS=['ISTP','ISFP','ESTP','ESFP'];
+    const groups=[{name:'🔬 分析师',types:ANALYSTS},{name:'🌿 外交家',types:DIPLOMATS},{name:'🛡️ 守护者',types:SENTINELS},{name:'🎯 探险家',types:EXPLORERS}];
+    groups.forEach(g=>{
+      html+=`<div style="grid-column:1/-1;font-size:13px;font-weight:600;color:var(--text-light);margin-top:8px;">${g.name}</div>`;
+      g.types.forEach(t=>{
+        const d=MBTI_DATA[t];
+        html+=`<div class="mbti-card" onclick="app.showMbtiDetail('${t}')"><div class="emoji">${d.emoji}</div><div>${t}</div><div style="font-size:11px;color:var(--text-light);">${d.nick}</div></div>`;
+      });
+    });
+    html+='</div></div><div id="mbtiDetail"></div>';
+    el.innerHTML=html;
+  },
+
+  // ---- MBTI image upload & OCR ----
+  handleMbtiUpload(e){
+    const file=e.target.files[0];
+    if(!file)return;
+    this.processMbtiImage(file);
+  },
+
+  handleMbtiDrop(e){
+    const file=e.dataTransfer.files[0];
+    if(!file)return;
+    this.processMbtiImage(file);
+  },
+
+  async processMbtiImage(file){
+    if(!file.type.startsWith('image/')){alert('请上传图片文件。');return;}
+
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      const preview=document.getElementById('mbtiPreview');
+      preview.src=ev.target.result;
+      preview.style.display='block';
+    };
+    reader.readAsDataURL(file);
+
+    const status=document.getElementById('mbtiOcrStatus');
+    status.innerHTML='<div class="ocr-progress"><div class="spinner"></div> 正在 OCR 识别朋友圈文字...</div>';
+
+    try{
+      const {data:{text}}=await Tesseract.recognize(file,'chi_sim+eng',{
+        logger:m=>{
+          if(m.status==='recognizing text'){
+            const pct=Math.round(m.progress*100);
+            status.innerHTML=`<div class="ocr-progress"><div class="spinner"></div> 识别中... ${pct}%</div>`;
+          }
+        }
+      });
+
+      const cleaned=text
+        .replace(/[|｜]/g,'')
+        .replace(/\d{1,2}[：:]\d{2}\s*[AP]M?/gi,'')
+        .replace(/已读|未读|消息|语音|图片|视频|表情/g,'')
+        .replace(/朋友圈|相册|封面|更多|设为铃声|保存图片|查看|详情/g,'')
+        .replace(/赞|评论|回复|删除|置顶|修改/g,'')
+        .replace(/\n{3,}/g,'\n\n')
+        .trim();
+
+      status.innerHTML=`<p style="color:var(--green);font-size:13px;margin-top:8px;">✅ 识别完成！共提取 ${cleaned.length} 个字符。正在分析MBTI...</p>`;
+
+      // Auto-infer MBTI from social media posts
+      this.inferMbtiFromSocial(cleaned);
+    }catch(err){
+      status.innerHTML=`<p style="color:var(--red);font-size:13px;margin-top:8px;">❌ 识别失败：${esc(err.message||'未知错误')}。请尝试更清晰的截图。</p>`;
+    }
+  },
+
+  inferMbtiFromSocial(text){
+    const el=document.getElementById('mbtiSocialResult');
+    if(!text||text.length<10){
+      el.innerHTML='<p style="color:var(--red);margin-top:8px;">识别到的文字太少，请上传更多内容的截图。</p>';
+      return;
+    }
+
+    // Score each dimension from social media language patterns
+    let scores={E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0};
+
+    // E/I keywords from social behavior
+    const eWords=['聚会','一起','朋友','嗨','玩','开心','约','见面','热闹','活动','大家','合照','嗨起来','周末','派对','聚餐','出去玩','打卡','人好多','人多','喝酒','蹦迪','KTV','唱歌','一起浪'];
+    const iWords=['一个人','在家','安静','独处','宅','看书','思考','深夜','独白','自己','发呆','窝在','不想出门','享受孤独','独享','一个人也挺好','静静','听歌','雨天','深夜了'];
+
+    // S/N keywords from content style
+    const sWords=['好吃','好看','买了','到了','打卡','拍照','这里','今天','昨天','去了','逛了','吃了','玩了','好看','这家店','衣服','美食','风景','实拍','分享图片'];
+    const nWords=['未来','也许','可能','如果','有一天','梦想','理想','意义','人生','世界','宇宙','灵魂','思考','觉得','感觉','想象','灵感','创意','哲学','相信'];
+
+    // T/F keywords from emotional expression
+    const tWords=['分析','逻辑','道理','客观','事实','数据','原因','因为','所以','应该','我认为','结论','判断','理性','规则','效率','目标','计划','方案','优化'];
+    const fWords=['感动','温暖','心疼','爱','好喜欢','太棒了','难过','开心','幸福','美好','善良','温柔','美好','治愈','心都化了','好可爱','哭','笑','感谢','感恩'];
+
+    // J/P keywords from life attitude
+    const jWords=['计划','安排','打卡','坚持','每天','早起','自律','目标','完成','整理','收拾','规律','习惯','清单','提前','准时','必须','一定','清单','todo'];
+    const pWords=['随便','随意','突然','临时','说走就走','随缘','看心情','再说','到时候','自由','随便逛逛','随性','懒','再说吧','不想计划','跟着感觉','走哪算哪','即兴'];
+
+    Object.entries({E:eWords,I:iWords,S:sWords,N:nWords,T:tWords,F:fWords,J:jWords,P:pWords}).forEach(([dim,words])=>{
+      words.forEach(w=>{if(text.includes(w))scores[dim]=(scores[dim]||0)+1;});
+    });
+
+    const ei=scores['E']>scores['I']?'E':'I';
+    const sn=scores['S']>scores['N']?'S':'N';
+    const tf=scores['T']>scores['F']?'T':'F';
+    const jp=scores['J']>scores['P']?'J':'P';
+    const inferred=ei+sn+tf+jp;
+    const d=MBTI_DATA[inferred];
+
+    // Calculate confidence
+    const totalSignals=Object.values(scores).reduce((a,b)=>a+b,0);
+    const confidence=totalSignals>0?Math.min(95,Math.round(totalSignals/Math.max(1,text.length/10)*100)):50;
+
+    // Find runner-up
+    const altEi=scores['E']>scores['I']?'I':'E';
+    const altSn=scores['S']>scores['N']?'N':'S';
+    const altTf=scores['T']>scores['F']?'F':'T';
+    const altJp=scores['J']>scores['P']?'P':'J';
+    const altType=altEi+altSn+altTf+altJp;
+
+    const traits=[];
+    if(scores['E']>scores['I'])traits.push('外向社交');
+    else traits.push('内向安静');
+    if(scores['S']>scores['N'])traits.push('务实具体');
+    else traits.push('抽象思考');
+    if(scores['T']>scores['F'])traits.push('理性分析');
+    else traits.push('感性共情');
+    if(scores['J']>scores['P'])traits.push('计划条理');
+    else traits.push('随性自由');
+
+    el.innerHTML=`<div class="result-box" style="margin-top:12px;">
+      <h4>📸 朋友圈分析结果</h4>
+      <p style="font-size:13px;color:var(--text-light);">从TA发布的内容中提取到了以下特征：</p>
+      <div style="margin:8px 0;">${traits.map(t=>`<span class="tag">${t}</span>`).join(' ')}</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:12px;padding:16px;background:#fff;border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:40px;">${d.emoji}</div>
+        <div>
+          <p style="font-weight:700;font-size:18px;">${inferred} — ${d.nick}</p>
+          <p style="font-size:13px;color:var(--text-light);">置信度：${confidence}% · 次选类型：${altType}</p>
+        </div>
+      </div>
+      <p style="margin-top:8px;"><strong>感情观：</strong>${d.love}</p>
+      <p style="margin-top:4px;"><strong>追求策略：</strong>${d.strategy}</p>
+      <p style="margin-top:4px;"><strong>送礼指南：</strong>${d.gift}</p>
+      <div style="margin-top:8px;font-size:12px;color:var(--text-light);">
+        <details><summary>查看维度得分</summary>
+          E/I: ${scores['E']||0}/${scores['I']||0} · S/N: ${scores['S']||0}/${scores['N']||0} · T/F: ${scores['T']||0}/${scores['F']||0} · J/P: ${scores['J']||0}/${scores['P']||0}
+        </details>
+        <details><summary>识别到的原始文字</summary>
+          <pre style="white-space:pre-wrap;font-size:12px;max-height:120px;overflow-y:auto;">${esc(text)}</pre>
+        </details>
+      </div>
+      <button class="btn btn-sm btn-outline" style="margin-top:8px;" onclick="app.showMbtiDetail('${inferred}')">查看完整分析 →</button>
+    </div>`;
+  },
+
+  inferMbti(){
+    const text=document.getElementById('mbtiTraits')?.value.trim();
+    const el=document.getElementById('mbtiInferResult');
+    if(!text){el.innerHTML='<p style="color:var(--red);">请输入TA的性格描述。</p>';return;}
+
+    let scores={};
+    const dims={E:['外向','开朗','社交','主动','活泼','健谈','热情','热闹','朋友多','聚会','合群','话多','人来疯'],I:['内向','安静','独处','慢热','话少','内敛','自省','社恐','一个人','宅','低调','腼腆','害羞'],S:['实际','务实','现实','细节','具体','经验','传统','踏实','动手','实践','实在','脚踏实地','仔细'],N:['想象','抽象','未来','直觉','创意','理论','深度','哲学','可能','灵感','宏观','概念','联想'],T:['理性','逻辑','客观','分析','原则','公平','直接','冷静','事实','批判','规则','理智','讲道理'],F:['感性','情感','主观','和谐','温柔','共情','包容','体贴','人情','感受','心软','善良','同理心'],J:['计划','规律','组织','果断','目标','安排','条理','完成','掌控','提前','决定','守时','自律'],P:['随性','灵活','开放','适应','自由','拖延','变化','探索','临时','选择','弹性','随机','随缘']};
+    Object.entries(dims).forEach(([dim,words])=>{words.forEach(w=>{if(text.includes(w))scores[dim]=(scores[dim]||0)+1;});});
+
+    const ei=scores['E']>=scores['I']?'E':'I';
+    const sn=scores['S']>=scores['N']?'S':'N';
+    const tf=scores['T']>=scores['F']?'T':'F';
+    const jp=scores['J']>=scores['P']?'J':'P';
+    const inferred=ei+sn+tf+jp;
+    const d=MBTI_DATA[inferred];
+
+    const totalSignals=Object.values(scores).reduce((a,b)=>a+b,0);
+    const confidence=totalSignals>0?Math.min(95,Math.round(totalSignals/Math.max(1,text.length/8)*100)):50;
+    const altEi=scores['E']>scores['I']?'I':'E';
+    const altSn=scores['S']>scores['N']?'N':'S';
+    const altTf=scores['T']>scores['F']?'F':'T';
+    const altJp=scores['J']>scores['P']?'P':'J';
+    const altType=altEi+altSn+altTf+altJp;
+
+    const traits=[];
+    if(scores['E']>scores['I'])traits.push('外向社交');else traits.push('内向安静');
+    if(scores['S']>scores['N'])traits.push('务实具体');else traits.push('抽象思考');
+    if(scores['T']>scores['F'])traits.push('理性分析');else traits.push('感性共情');
+    if(scores['J']>scores['P'])traits.push('计划条理');else traits.push('随性自由');
+
+    el.innerHTML=`<div class="result-box"><h4>📝 文字推断结果</h4>
+      <div style="margin:8px 0;">${traits.map(t=>`<span class="tag">${t}</span>`).join(' ')}</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:12px;padding:16px;background:#fff;border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:40px;">${d.emoji}</div>
+        <div><p style="font-weight:700;font-size:18px;">${inferred} — ${d.nick}</p><p style="font-size:13px;color:var(--text-light);">置信度：${confidence}% · 次选类型：${altType}</p></div>
+      </div>
+      <p style="margin-top:8px;"><strong>感情观：</strong>${d.love}</p>
+      <p style="margin-top:4px;"><strong>追求策略：</strong>${d.strategy}</p>
+      <p style="margin-top:4px;"><strong>送礼指南：</strong>${d.gift}</p>
+      <div style="margin-top:8px;font-size:12px;color:var(--text-light);">
+        <details><summary>查看维度得分</summary>E/I: ${scores['E']||0}/${scores['I']||0} · S/N: ${scores['S']||0}/${scores['N']||0} · T/F: ${scores['T']||0}/${scores['F']||0} · J/P: ${scores['J']||0}/${scores['P']||0}</details>
+      </div>
+      <button class="btn btn-sm btn-outline" style="margin-top:8px;" onclick="app.showMbtiDetail('${inferred}')">查看完整分析 →</button></div>`;
+  },
+
+  showMbtiDetail(type){
+    const el=document.getElementById('mbtiDetail');
+    const d=MBTI_DATA[type];if(!d)return;
+    const comp=MBTI_COMPAT[type];
+    // Highlight selected
+    document.querySelectorAll('.mbti-card').forEach(c=>c.classList.remove('selected'));
+    document.querySelectorAll('.mbti-card').forEach(c=>{if(c.textContent.includes(type))c.classList.add('selected');});
+
+    el.innerHTML=`<div class="card"><h3>${d.emoji} ${type} — ${d.nick}</h3>
+      <p><strong>感情观：</strong>${d.love}</p>
+      <p style="margin-top:8px;"><strong>🏹 追求策略：</strong>${d.strategy}</p>
+      <p style="margin-top:8px;"><strong>🎁 送礼指南：</strong>${d.gift}</p>
+      <div style="margin-top:12px;"><h4>💞 兼容性</h4>
+        <p><span class="tag green">最匹配：${comp.good.join('、')}</span></p>
+        <p><span class="tag yellow">一般：${comp.mid.join('、')}</span></p>
+        <p><span class="tag red">较难：${comp.hard.join('、')}</span></p>
+      </div></div>`;
+  },
+
+  // ==================== TAB 9: QUIT JUDGMENT ====================
+  renderQuit(){
+    const el=document.getElementById('quitContent');
+
+    let html=`<div class="card"><h3>🍃 放弃判断器</h3><p class="subtitle">帮你看清是真心还是执念，该继续还是该放下。</p>
+      <p style="line-height:1.8;margin-bottom:16px;">请诚实地回答以下问题：</p>`;
+
+    const questions=[
+      {id:'q1',text:'TA拒绝你后，是否主动保持联系？',opts:['是的，TA经常主动找我','偶尔会联系','完全不联系了']},
+      {id:'q2',text:'TA拒绝的理由是什么？',opts:['时机不对/不了解我','没有明确理由','明确说了不喜欢我']},
+      {id:'q3',text:'你现在的感受更接近哪个？',opts:['真心喜欢，想和TA在一起','不甘心，觉得付出了就该有结果','自己也分不清了']},
+      {id:'q4',text:'如果TA和别人在一起了，你会？',opts:['祝福TA，希望TA幸福','会很痛苦但最终会放下','无法接受，一定要把TA追回来']},
+      {id:'q5',text:'这半年来，你因为TA快乐的时间多还是痛苦的时间多？',opts:['快乐远多于痛苦','一半一半','痛苦远多于快乐']},
+      {id:'q6',text:'有没有因为追TA而忽略了其他重要的事？',opts:['没有，我的生活一切正常','有一些影响，但还能控制','生活完全被影响了']},
+      {id:'q7',text:'如果今天是最后一天能追TA了，你会后悔没做什么？',opts:['后悔没告诉TA我有多喜欢TA','后悔投入了太多时间','不后悔，我已经尽力了']}
+    ];
+
+    questions.forEach(q=>{
+      html+=`<div style="margin-bottom:14px;"><p style="font-weight:600;font-size:14px;">${q.text}</p>`;
+      q.opts.forEach((o,i)=>{html+=`<label style="display:block;padding:6px 0;cursor:pointer;font-size:14px;"><input type="radio" name="${q.id}" value="${i}" onchange="app.evalQuit()"> ${o}</label>`;});
+      html+='</div>';
+    });
+
+    html+='</div><div id="quitResult"></div>';
+    el.innerHTML=html;
+  },
+
+  evalQuit(){
+    const el=document.getElementById('quitResult');
+    let score=0,total=0;
+    for(let i=1;i<=7;i++){
+      const checked=document.querySelector(`input[name="q${i}"]:checked`);
+      if(checked){score+=parseInt(checked.value);total++;}
+    }
+    if(total<7){el.innerHTML='';return;}
+
+    let verdict='',cls='',advice='';
+    if(score<=4){verdict='🟢 继续追！';cls='go';advice='你的感情是真心，而不是执念。TA值得你继续努力。但记得保持现在的心态——为TA付出的同时，不要丢了自己。';}
+    else if(score<=10){verdict='🟡 需要冷静思考';cls='think';advice='你的状态处于中间地带。建议暂停2-4周，把注意力完全放回自己身上，然后再重新评估。如果冷静期过后还想追，那就继续。如果觉得无所谓了，那就放过自己。';}
+    else{verdict='🔴 建议放下';cls='stop';advice='你现在的状态更多是执念而非喜欢。继续下去可能对自己和TA都是消耗。明确的拒绝比无限暧昧更值得感谢。这不是失败，是给彼此松绑。把这份心力投入到让自己变得更好上，对的人会在对的时间出现。';}
+
+    el.innerHTML=`<div class="card"><div class="verdict ${cls}" style="font-size:24px;">${verdict}</div><p style="line-height:1.8;font-size:15px;">${advice}</p><p style="font-size:12px;color:var(--text-light);margin-top:8px;">评分：${score}/${total*2}（越低越建议继续）</p></div>`;
+  },
+
+  // ==================== TAB 10: AUTOPILOT / 一键代聊 ====================
+  _apPendingReply:null,
+
+  renderAutopilot(){
+    const el=document.getElementById('autopilotContent');
+    if(!this.ensureCrush()){el.innerHTML='<div class="empty-state"><div class="icon">💬</div><p>先创建心上人档案。</p><button class="btn btn-primary" onclick="app.showCreateModal()">+ 新建档案</button></div>';return;}
+
+    const crushes=this.store.crushes;
+    if(!this._scid)this._scid=crushes[0].id;
+    const c=this.findCrush(this._scid)||crushes[0];
+    this._scid=c.id;
+    const mode=this.store.mode;
+    const convs=c.conversations||[];
+
+    let html='';
+
+    // ---- Top bar ----
+    html+=`<div class="card" style="padding:14px 20px;">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <select onchange="app._scid=this.value;app.renderAutopilot();" style="padding:8px 12px;border:2px solid var(--border);border-radius:10px;font-family:var(--font);font-size:14px;font-weight:600;">
+          ${crushes.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)} · ${SN[x.stage]}</option>`).join('')}
+        </select>
+        <span style="font-size:12px;color:var(--text-light);">
+          MBTI: ${c.mbti||'--'} · ${c.personality||'--'} · ${c.meetMethod?({friend_intro:'👥朋友介绍',social_app:'📱社交软件',classmate:'🏫同学/同事',encounter:'☕偶遇',blind_date:'💍相亲',hobby:'🎯兴趣圈子',other:'🌟其他'}[c.meetMethod]):'认识方式未设'} · 模式: ${mode==='sweet'?'💖纯情':mode==='strategic'?'🎯策略':'✨混合'}
+          ${!c.meetMethod?`<a href="#" onclick="app.showEditModal(app.findCrush('${c.id}'));return false;" style="color:var(--primary);font-size:11px;">[设置]</a>`:''}
+        </span>
+        ${convs.length>0?`<button class="btn btn-sm" style="margin-left:auto;background:var(--red-bg);color:var(--red);" onclick="app.clearConversations('${c.id}')">🗑️ 清空对话</button>`:''}
+      </div>
+    </div>`;
+
+    // ---- Two-column layout ----
+    html+='<div class="ap-layout">';
+
+    // LEFT: Chat history
+    html+=`<div class="card"><h3>📜 对话记录</h3>`;
+    if(convs.length===0){
+      html+='<div class="ap-chat-empty"><p style="font-size:36px;">💬</p><p>粘贴TA的消息，<br>AI 会帮你生成回复。</p><p style="font-size:12px;color:var(--text-light);">对话历史会自动保存</p></div>';
+    }else{
+      html+='<div class="ap-chat" id="apChatHistory">';
+      convs.forEach(m=>{
+        const isTa=m.role==='ta';
+        const label=isTa?esc(c.name):'我';
+        html+=`<div class="ap-chat-bubble ${isTa?'ta':'me'}">
+          <div class="bubble-meta">${label} · ${(m.timestamp||'').slice(0,16).replace('T',' ')}</div>
+          <div>${esc(m.content)}</div>
+        </div>`;
+      });
+      html+='</div>';
+    }
+    html+='</div>';
+
+    // RIGHT: Input + Generate
+    html+=`<div class="card"><h3>🤖 生成回复</h3>
+      <p class="subtitle">把TA发给你的消息粘贴到下面，AI根据TA的性格和你们的关系阶段帮你生成回复</p>
+      <div class="ap-input-area">
+        <textarea id="apTaMessage" placeholder="在这里粘贴 TA 发来的消息...
+例如：
+今天好累啊，加了三个小时的班。
+你周末有什么安排？" style="min-height:100px;width:100%;padding:12px;border:2px solid var(--border);border-radius:10px;font-size:14px;font-family:var(--font);resize:vertical;"></textarea>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>回复风格偏好</label>
+            <select id="apTone" style="padding:8px 12px;border:2px solid var(--border);border-radius:8px;font-family:var(--font);font-size:13px;">
+              <option value="auto">✨ 根据模式自动</option>
+              <option value="warm">🫂 温暖关心</option>
+              <option value="funny">😄 幽默风趣</option>
+              <option value="deep">🧠 深度共鸣</option>
+              <option value="cool">😎 潇洒自信</option>
+              <option value="flirty">💋 暧昧撩人</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>你当时的状态</label>
+            <select id="apMood" style="padding:8px 12px;border:2px solid var(--border);border-radius:8px;font-family:var(--font);font-size:13px;">
+              <option value="normal">😊 正常</option>
+              <option value="busy">🏃 在忙（简短回复）</option>
+              <option value="tired">😮‍💨 也有点累</option>
+              <option value="excited">🎉 心情很好</option>
+              <option value="relaxed">🍃 悠闲中</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-block" id="apGenerateBtn" onclick="app.generateReply('${c.id}')">🔮 生成回复</button>
+      </div>
+      <div id="apReplyArea"></div>
+    </div>`;
+
+    html+='</div>'; // close ap-layout
+
+    // ---- Quick tips ----
+    html+=`<div class="card" style="margin-top:16px;">
+      <details><summary style="cursor:pointer;font-weight:600;color:var(--primary);">💡 使用技巧</summary>
+        <ul style="margin-top:8px;line-height:2;font-size:13px;padding-left:20px;">
+          <li><strong>每次只粘贴TA的一句话或一段话</strong>，不要粘贴整屏聊天记录</li>
+          <li>对话历史会自动累积，AI会参考前面的对话生成更自然的回复</li>
+          <li>如果TA的性格、MBTI已设定，AI会自动调整回复风格</li>
+          <li>你可以在上方切换「回复风格偏好」来微调当场回复的语气</li>
+          <li>通过顶部「全局模式」可以整体切换纯情/策略/混合风格</li>
+          <li>🙅<strong>温馨提示：</strong>AI是工具，真诚才是必杀技。回复仅供参考，请根据实际情况调整</li>
+        </ul>
+      </details>
+    </div>`;
+
+    el.innerHTML=html;
+    this._apPendingReply=null;
+
+    // Scroll chat to bottom
+    setTimeout(()=>{
+      const chatEl=document.getElementById('apChatHistory');
+      if(chatEl)chatEl.scrollTop=chatEl.scrollHeight;
+    },100);
+  },
+
+  async generateReply(id){
+    const c=this.findCrush(id);if(!c)return;
+    const taMsg=document.getElementById('apTaMessage')?.value.trim();
+    if(!taMsg){alert('请先把 TA 的消息粘贴到输入框中。');return;}
+
+    const btn=document.getElementById('apGenerateBtn');
+    const replyArea=document.getElementById('apReplyArea');
+    btn.disabled=true;btn.textContent='⏳ 正在生成...';
+    replyArea.innerHTML='<div class="ai-loading"><div class="spinner"></div>AI 正在构思回复...</div>';
+
+    try{
+      const tone=document.getElementById('apTone')?.value||'auto';
+      const mood=document.getElementById('apMood')?.value||'normal';
+      const mode=this.store.mode;
+      const result=await this.callAIForReply(c,taMsg,tone,mood,mode);
+
+      // Save TA message + generated reply to conversation history
+      if(!c.conversations)c.conversations=[];
+      c.conversations.push({role:'ta',content:taMsg,timestamp:new Date().toISOString()});
+      c.conversations.push({role:'me',content:result.reply,timestamp:new Date().toISOString()});
+      sv(this.store);
+
+      // Store pending reply for possible regeneration
+      this._apPendingReply={taMsg,tone,mood,result};
+
+      btn.disabled=false;btn.textContent='🔄 重新生成';
+      document.getElementById('apTaMessage').value='';
+
+      replyArea.innerHTML=`
+        <div class="ap-reply-card">
+          <div class="reply-header">
+            <span style="font-weight:700;color:var(--primary);">📋 AI 生成的回复</span>
+            <span style="font-size:12px;color:var(--text-light);">${new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}</span>
+          </div>
+          <div class="reply-text" id="apReplyText">${esc(result.reply)}</div>
+          ${result.note?`<div class="reply-note">💡 ${esc(result.note)}</div>`:''}
+          <div class="ap-quick-actions">
+            <button class="btn btn-sm btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('apReplyText').textContent).then(()=>this.textContent='✓ 已复制')">📋 一键复制</button>
+            <button class="btn btn-sm btn-outline" onclick="app.editAndSend('${id}')">✏️ 微调后发送</button>
+            <button class="btn btn-sm btn-outline" onclick="app.regenerateReply('${id}')">🔄 换一个</button>
+            <button class="btn btn-sm" style="background:var(--red-bg);color:var(--red);" onclick="app.undoLastReply('${id}')">↩ 撤销</button>
+          </div>
+        </div>`;
+
+      // Refresh chat history panel
+      this.renderAutopilot();
+
+    }catch(e){
+      btn.disabled=false;btn.textContent='🔮 生成回复';
+      replyArea.innerHTML='<div class="ai-error">❌ '+esc(e.message)+'</div>';
+    }
+  },
+
+  async callAIForReply(c,taMsg,tone,mood,mode){
+    const cfg=loadApiConfig();
+    if(!cfg.apiUrl||!cfg.apiKey){throw new Error('请先在设置中配置 API 信息');}
+
+    const convs=c.conversations||[];
+    // Build recent context (last 10 exchanges)
+    let contextStr='';
+    if(convs.length>0){
+      const recent=convs.slice(-10);
+      contextStr=recent.map(m=>{
+        const label=m.role==='ta'?(c.name||'TA'):'我';
+        return label+': '+m.content;
+      }).join('\n');
+    }
+
+    const toneMap={
+      auto:'根据当前模式自动决定',
+      warm:'温暖、关心、体贴，像冬天的一杯热可可',
+      funny:'幽默、轻松、有趣，适当用梗和俏皮话',
+      deep:'有深度、引发共鸣，让对方感觉你懂TA',
+      cool:'自信潇洒、不卑不亢，保持一点神秘感',
+      flirty:'暧昧撩人、若即若离，让对方心跳加速'
+    };
+    const moodMap={
+      normal:'状态正常，可以正常回复',
+      busy:'在忙/在路上，回复要简短但有温度',
+      tired:'也有点累，回复带一点疲惫感但依然关心对方',
+      excited:'心情很好，回复可以活泼热烈一些',
+      relaxed:'悠闲中，回复可以从容不迫'
+    };
+    const modeMap={
+      sweet:'纯情暖男/甜妹风格，真诚、温柔、直球但不油腻',
+      strategic:'有策略地推进关系，每句话都有目的但不让对方察觉',
+      hybrid:'自然真诚为主，略带策略，像朋友但让人感到特别'
+    };
+
+    const sysPrompt=`你是「追爱军师 · 一键代聊模式」，你的任务是根据用户提供的上下文，帮用户生成一条发给心动对象的回复消息。
+
+## 关于对方
+- 昵称：${c.name}
+- MBTI：${c.mbti||'未知'}
+- 性格类型：${c.personality||'未知'}
+- 当前追求阶段：${SN[c.stage]}
+- 认识方式：${c.meetMethod?({friend_intro:'通过朋友介绍认识，可借助共同朋友作为话题桥梁',social_app:'在社交软件上认识，需要快速建立真实感',classmate:'同学/同事关系，有共同环境互动基础',encounter:'偶遇/搭讪认识，需要建立安全感',blind_date:'通过相亲认识，双方有明确目的',hobby:'在兴趣圈子里认识，有共同爱好基础',other:'其他方式认识'}[c.meetMethod]):'未知'}
+- 全局模式：${modeMap[mode]||modeMap['hybrid']}
+
+## 本次要求
+- 回复风格：${toneMap[tone]||toneMap['auto']}
+- 用户状态：${moodMap[mood]||moodMap['normal']}
+${c.meetMethod?'- 结合认识方式（'+({friend_intro:'朋友介绍',social_app:'社交软件',classmate:'同学/同事',encounter:'偶遇/搭讪',blind_date:'相亲',hobby:'兴趣圈子',other:'其他'}[c.meetMethod])+'）的特点，选择最合适的切入角度':''}
+
+## 核心原则：你必须像一个真人
+- 你现在就是用户本人，不是AI助手。用你自己的口吻回复TA。
+- 微信聊天不是写文章。想想你平时跟朋友怎么发消息的——你会说"今日工作颇为疲惫"还是"今天加班累死了 🫠"？
+- 好的回复读起来应该让人感觉"这就是我本人会说的话"，而不是"AI帮我写的"。
+
+## 微信聊天风格指南
+1. **口语化第一**：用"咋了""好吧那""okk""笑死""离谱""确实""太真实了"这类日常口语。不要用书面语、成语堆砌、或者像客服一样的句式。
+2. **拆碎长句**：微信消息通常很短。宁可拆成两三条短消息的感觉，也不要一条大长句。15-50字是最自然的区间。
+3. **语气词要自然**："吧、呢、啊、嘛、哦、呀、哈、咯"——这些话在口语里大量出现。不要刻意回避，也不要每句都加。顺其自然。
+4. **善用Emoji**：适当加一个😄😅🫠🥺🙈👀✨这类表情，但不要太多。零emoji显得生硬，每句都加显得油腻。一条消息配0-1个最合适。
+5. **跟上对方节奏**：TA发5个字，你回50字就显得用力过猛。TA发了一大段情绪化的内容，你回"好的"又显得冷漠。回复长度和情绪热度要匹配对方。
+6. **抛钩子**：好的回复不仅回应对方，还抛一个让对方想接话的钩子。比如对方说"今天好累"，不要只回"辛苦了休息下"，可以回"辛苦了……今天是又被那个项目折磨了吗？"——把话题延续下去。
+7. **允许不完美**：真实聊天不需要每句话都滴水不漏。偶尔的随性、留白甚至一个表情包式的回复都比过度雕琢的中文更真实。
+
+## 反面教材
+- ❌ "今日工作确实较为繁忙，希望你能好好休息" → 太书面，像客服
+- ✅ "今天忙成这样啊 赶紧歇会儿 明天应该好点吧" → 像真人
+- ❌ "听闻此事，我亦深有感触" → 没人这样说话
+- ✅ "我懂……我之前也碰到过 真的很烦" → 像朋友
+- ❌ "您的分享令我感到十分愉快" → 不是跟客户说话！
+- ✅ "哈哈哈跟你聊天真开心" → 像真人
+
+## 策略要求
+1. 符合对方性格和你当前的关系阶段，不要越界也不要太客气
+2. 结合认识方式的特点选切入角度（朋友介绍的可以用共同朋友当话题、社交软件认识的快速建立真实感等）
+3. 可以适当推进关系但用最日常的方式——"下次一起去"比"希望与你有更多相处机会"自然一万倍
+4. 保持节奏感：破冰期多试探不越界，暧昧期可以适当暧昧但别过头，表白前要铺垫到位
+
+## 输出格式
+note字段：给出极短策略提示（一句话，说明为什么这样回、核心思路），15字以内。
+严格输出JSON：{"reply":"回复内容","note":"策略提示"}`;
+
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),60000);
+    try{
+      const url=resolveApiUrl(cfg.apiUrl);
+      const res=await fetch(url,{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.apiKey},
+        body:JSON.stringify({
+          model:cfg.model||'deepseek-v4-pro',
+          messages:[
+            {role:'system',content:sysPrompt},
+            {role:'user',content:'对话历史（最近10条）：\n'+contextStr+'\n\nTA刚刚发来的消息：\n'+taMsg}
+          ],
+          temperature:0.95,
+          max_tokens:500,
+          top_p:0.92
+        }),
+        signal:controller.signal
+      });
+      clearTimeout(timer);
+      if(res.status===401||res.status===403)throw new Error('API Key 无效，请检查设置');
+      if(!res.ok)throw new Error('AI 服务返回错误（状态码：'+res.status+'）');
+      const data=await res.json();
+      const text=data.choices?.[0]?.message?.content||'';
+      try{
+        const m=text.match(/\{[\s\S]*\}/);
+        if(m){
+          const parsed=JSON.parse(m[0]);
+          return{reply:parsed.reply||'抱歉，生成失败了。',note:parsed.note||''};
+        }
+      }catch(e){}
+      // If JSON parsing fails, use the raw text as reply
+      return{reply:text.trim()||'抱歉，我不太确定该怎么回。让我想想...',note:''};
+    }catch(e){
+      clearTimeout(timer);
+      if(e.name==='AbortError'||e.name==='TypeError')throw new Error('连接失败，请检查网络或 API 地址是否正确');
+      throw e;
+    }
+  },
+
+  editAndSend(id){
+    const replyEl=document.getElementById('apReplyText');
+    if(!replyEl)return;
+    const current=replyEl.textContent;
+    const taMsgEl=document.getElementById('apTaMessage');
+    taMsgEl.value='[请在这里修改回复内容，修改后再次点击"生成回复"按钮]';
+    // Pre-fill with the reply for editing context - actually let's just ask user to edit
+    const newText=prompt('微调回复内容，修改后点确定重新记录：',current);
+    if(newText&&newText.trim()&&newText!==current){
+      const c=this.findCrush(id);
+      if(c&&c.conversations&&c.conversations.length>0){
+        // Replace the last 'me' message
+        for(let i=c.conversations.length-1;i>=0;i--){
+          if(c.conversations[i].role==='me'){
+            c.conversations[i].content=newText.trim();
+            c.conversations[i].timestamp=new Date().toISOString();
+            c.conversations[i].edited=true;
+            break;
+          }
+        }
+        sv(this.store);
+        this.renderAutopilot();
+      }
+    }
+  },
+
+  regenerateReply(id){
+    const c=this.findCrush(id);if(!c)return;
+    // Undo last pair and regenerate
+    if(c.conversations&&c.conversations.length>=2){
+      c.conversations.pop(); // remove me
+      const taMsg=c.conversations.pop(); // remove ta
+      sv(this.store);
+      document.getElementById('apTaMessage').value=taMsg.content;
+    }
+    this.renderAutopilot();
+    // Auto trigger generation
+    setTimeout(()=>this.generateReply(id),200);
+  },
+
+  undoLastReply(id){
+    const c=this.findCrush(id);if(!c)return;
+    if(c.conversations&&c.conversations.length>=2){
+      c.conversations.pop(); // remove me
+      const taMsg=c.conversations.pop(); // remove ta
+      sv(this.store);
+      document.getElementById('apTaMessage').value=taMsg.content;
+      document.getElementById('apReplyArea').innerHTML='';
+    }
+    this.renderAutopilot();
+  },
+
+  clearConversations(id){
+    if(!confirm('确定清空与TA的所有对话记录吗？此操作不可恢复。'))return;
+    const c=this.findCrush(id);
+    if(c){c.conversations=[];sv(this.store);}
+    this.renderAutopilot();
+  }
+};
+
+// init
+app.init();
+</script>
+</body>
+</html>
